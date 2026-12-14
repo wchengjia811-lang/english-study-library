@@ -1,0 +1,22 @@
+window.peaLocalImages = {
+  "https://upload.wikimedia.org/wikipedia/commons/7/77/Stadhuis_Dendermonde2.JPG": "dendermonde.webp",
+  "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9d/Walls_of_Monteriggioni_01.jpg/960px-Walls_of_Monteriggioni_01.jpg": "monteriggioni.webp",
+  "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/Church_of_the_Holy_Cross%2C_Nin.jpg/960px-Church_of_the_Holy_Cross%2C_Nin.jpg": "nin.webp",
+  "https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Cesky_Krumlov_from_the_Castle.jpg/960px-Cesky_Krumlov_from_the_Castle.jpg": "krumlov.webp",
+  "https://upload.wikimedia.org/wikipedia/commons/b/b3/Rothenburg_ob_der_Tauber%2C_Pl%C3%B6nlein_%283%29.jpg": "rothenburg.webp",
+  "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/Place_des_Arcades%2C_au_coeur_du_village_historique_de_Valbonne.jpg/960px-Place_des_Arcades%2C_au_coeur_du_village_historique_de_Valbonne.jpg?utm_campaign=index&utm_content=thumbnail&utm_source=commons.wikimedia.org": "valbonne.webp",
+  "https://upload.wikimedia.org/wikipedia/commons/d/d5/Dinant%2C_I%2C_Belgium-LCCN2001697930.jpg": "dinant.webp",
+  "https://upload.wikimedia.org/wikipedia/commons/e/e3/Castelo_de_%C3%93bidos_-_Muralha.JPG": "obidos.webp",
+  "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/80/Albarrac%C3%ADn.jpg/960px-Albarrac%C3%ADn.jpg?utm_campaign=index&utm_content=thumbnail&utm_source=commons.wikimedia.org": "albarracin.webp",
+  "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/37/Panoramic_view_of_Hallstatt_village_and_shoreline_from_lake.jpg/960px-Panoramic_view_of_Hallstatt_village_and_shoreline_from_lake.jpg?utm_campaign=index&utm_content=thumbnail&utm_source=commons.wikimedia.org": "hallstatt.webp",
+  "https://upload.wikimedia.org/wikipedia/commons/e/ef/Lake_bled_2021.jpg": "bled.webp",
+  "https://upload.wikimedia.org/wikipedia/commons/a/ad/Visby_ringmuren_walls.JPG": "visby.webp",
+  "https://upload.wikimedia.org/wikipedia/commons/4/47/View_of_Kotor_old_town.jpg": "kotor.webp",
+  "https://upload.wikimedia.org/wikipedia/commons/6/68/Mermaid_Street_Rye.jpg": "rye.webp",
+  "https://upload.wikimedia.org/wikipedia/commons/3/37/Bacharach%2C_Panorama.jpg": "bacharach.webp",
+  "https://upload.wikimedia.org/wikipedia/commons/1/1f/Telc_-_main_square.jpg": "telc.webp",
+  "https://upload.wikimedia.org/wikipedia/commons/0/03/Conwy_castle.jpg": "conwy.webp",
+  "https://upload.wikimedia.org/wikipedia/commons/5/5e/Ronda_-_Puente_Nuevo.jpg": "ronda.webp",
+  "https://upload.wikimedia.org/wikipedia/commons/c/c2/Petite_venise_colmar.jpg": "colmar.webp",
+  "https://upload.wikimedia.org/wikipedia/commons/1/1a/Sighisoara_view_from_the_clock_tower.jpg": "sighisoara.webp"
+};

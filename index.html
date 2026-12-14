@@ -6,7 +6,7 @@
   <meta name="description" content="豌豆尖英语。读完整旅行经典，精读重点词句，或按篇查看 Simon 雅思写作范文与分析。">
   <title>豌豆尖英语 · 旅行精读与 Simon 写作</title>
   <link rel="canonical" href="https://wchengjia811-lang.github.io/english-study-library/">
-  <link rel="stylesheet" href="reading.css?v=deep-read1">
+  <link rel="stylesheet" href="reading.css?v=journal14">
   <script src="reading-editions.js?v=travel-images1" defer></script>
   <script src="writing-bank.js?v=1" defer></script>
   <script src="reading-translations.js?v=20261118" defer></script>
@@ -34,27 +34,72 @@
   <script src="reading-sighisoara.js?v=20261212" defer></script>
   <script src="reading-azay-le-rideau.js?v=20261213" defer></script>
   <script src="reading-clovelly.js?v=20261214" defer></script>
-  <script src="reading.js?v=reader-fix-20261124" defer></script>
-  <script type="module" src="reading-sync.js?v=9"></script>
+  <script src="journal-media.js?v=journal14" defer></script>
+  <script src="reading.js?v=journal14" defer></script>
+  <script type="module" src="reading-sync.js?v=journal14"></script>
+  <link rel="icon" href="pea.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#fbfaf6">
+  <meta property="og:title" content="豌豆尖英语 · 旅行精读">
+  <meta property="og:description" content="跟随英美作家走进欧洲小城。读英文原作，逐段对照中文，收藏地道表达。">
+  <meta property="og:image" content="https://wchengjia811-lang.github.io/english-study-library/assets/travel/clovelly-harbour.jpg">
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
-  <header class="masthead"><a class="brand" href="./">豌豆尖英语 <span>PEA ENGLISH</span></a><nav aria-label="主导航"><a id="travel-link" href="./">旅行精读</a><a id="writing-link" href="#writing">Simon 写作</a></nav></header>
+  <header class="masthead"><div class="nav-wrap">
+    <a class="brand" href="#home" aria-label="豌豆尖英语首页"><svg class="logo" width="40" height="40" viewBox="0 0 44 44" fill="currentColor" aria-hidden="true"><path d="M2 14Q14 14 20.5 21V39Q13 33 2 33ZM42 14Q30 14 23.5 21V39Q31 33 42 33Z"/><path d="M22.1 17C21.2 8 27 2.8 36.3 3.1C36 11.1 31 16.6 22.1 17ZM19.3 15C13 15 9.2 11.6 8 6C14 5.1 19 8.7 19.3 15Z"/></svg><span>豌豆尖英语</span></a>
+    <nav aria-label="主导航"><a id="travel-link" href="#home">旅行精读</a><a id="writing-link" href="#writing">Simon 写作</a><a id="study-link" href="#study">我的书房</a></nav>
+    <div class="actions">
+      <button id="search-open" class="icon" type="button" data-icon="search" title="搜索全站 (Ctrl / ⌘ + K)" aria-label="搜索全站"></button>
+      <button id="theme" class="icon" type="button" title="切换夜间模式" aria-label="切换夜间模式"></button>
+      <button id="open-reading-account" class="border" type="button" data-icon="user"><span class="account-name">登录</span></button>
+    </div>
+  </div></header>
   <main id="main" tabindex="-1">
     <section id="shelf">
-      <div class="hero"><p class="kicker">THE READING EDITION / VOL. 01</p><h1>沿着文字，<br>走进欧洲小城。</h1><p>读完一篇旅行经典，带走几个能写进自己文章的词句。</p></div>
-      <section class="feature" id="daily-read" aria-label="最近更新"></section>
-      <div class="section-title"><div><p class="kicker">THE TRAVEL LIBRARY</p><h2>旅行书架</h2></div><label>筛选地区<select id="country"><option value="">全部地区</option></select></label></div>
-      <div id="articles" class="articles"></div>
+      <section id="daily-read" class="feature" aria-label="每日精选"><p role="status">正在打开今日精读…</p></section>
+      <div id="resume" hidden></div>
+      <section id="library" aria-label="旅行书架">
+        <div class="library-head"><h2>旅行书架</h2>
+          <div id="filters" class="filters" aria-label="按阅读时间筛选"></div>
+          <div class="shelf-settings">
+            <label class="select-wrap" data-icon="globe"><select id="country" aria-label="按国家筛选"><option value="">全部国家</option></select></label>
+            <label class="select-wrap extra" data-icon="levels"><select id="level" aria-label="按难度筛选"><option value="">全部难度</option><option>入门</option><option>中阶</option><option>进阶</option></select></label>
+            <div class="views"><button id="as-grid" class="icon" data-icon="grid" aria-label="网格视图" title="网格视图"></button><button id="as-list" class="icon" data-icon="list" aria-label="列表视图" title="列表视图"></button></div>
+          </div>
+        </div>
+        <div id="articles" class="articles"></div>
+        <div class="more-row"><button id="more" class="border" data-icon="down">更多文章</button></div>
+      </section>
     </section>
     <section id="writing" hidden>
-      <div class="hero"><p class="kicker">THE WRITING DESK</p><h1 tabindex="-1">Simon 写作范文</h1><p>一篇一页。读完范文，再看每一段为什么这样写。</p></div>
+      <header class="page-head"><p class="eyebrow">IELTS WRITING</p><h1 tabindex="-1">Simon 写作</h1><p>从读懂题目到写出答案，逐段拆解范文中的思路与表达。</p></header>
+      <div class="tools-row"><div id="tasks" class="filters"></div>
+        <label class="select-wrap"><select id="type-filter" aria-label="筛选题型"></select></label>
+        <label class="field" data-icon="search"><input type="search" id="essay-search" placeholder="搜索题目、范文" aria-label="搜索题目、范文"></label></div>
       <div id="writing-list"></div>
+    </section>
+    <section id="study" hidden>
+      <header class="page-head"><p class="eyebrow">READING JOURNAL</p><h1 tabindex="-1">我的书房</h1>
+        <button id="review-button" type="button" class="primary" data-icon="notes">笔记回顾</button>
+        <p id="summary"></p></header>
+      <div id="study-tabs" class="filters"></div><div id="study-list"></div>
     </section>
     <article id="reader" hidden></article>
     <noscript>请启用 JavaScript 以打开文章和范文。</noscript>
   </main>
-  <button id="open-reading-account" type="button" hidden>登录账号</button>
+  <dialog id="finder" aria-label="搜索旅行和写作">
+    <div class="search-box field" data-icon="search"><input id="query" type="search" autofocus autocomplete="off" placeholder="搜索城市、英文原句、译文或写作话题" aria-label="搜索全站"><button class="icon" data-icon="x" data-close aria-label="关闭"></button></div>
+    <div id="results"></div>
+  </dialog>
+  <dialog id="display" aria-labelledby="display-heading">
+    <div class="twin"><h2 id="display-heading">阅读设置</h2><button class="icon" data-icon="x" data-close aria-label="关闭"></button></div>
+    <div class="twin"><span>正文字号</span><div class="filters" id="sizes"></div></div>
+    <div class="twin"><span>英文排版</span><div class="filters" id="fonts"></div></div>
+    <label class="twin">高亮重点表达<input type="checkbox" id="highlight-on"></label>
+    <label class="twin">专注阅读<input type="checkbox" id="focus-on"></label>
+    <label class="twin">夜间模式<input type="checkbox" id="night-on"></label>
+  </dialog>
+  <div id="notice" role="status" hidden></div>
   <dialog id="reading-account" aria-labelledby="reading-account-title">
     <h2 id="reading-account-title">登录账号</h2>
     <form id="reading-login">
@@ -114,7 +159,7 @@
     <a id="lookup-background" target="_blank" rel="noopener noreferrer">看背景</a>
     <button id="lookup-close" type="button" aria-label="关闭查词栏">×</button>
   </aside>
-  <footer><span>豌豆尖英语</span><span>旅行原文与插图来源见各篇。写作分析为本站学习笔记。</span></footer>
+  <footer><span>豌豆尖英语 <span class="footer-en">PEA ENGLISH</span></span><span>个人学习使用 · 非雅思官方站点 · <button id="to-top" type="button">回到顶部 ↑</button></span></footer>
 </body>
 </html>
 

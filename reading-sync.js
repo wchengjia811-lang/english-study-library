@@ -1,6 +1,6 @@
-import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm";
+const cloudModule = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm";
 
-const client = createClient("https://eqowzqpxewffljrzcegf.supabase.co", "sb_publishable_VQcE6kZLH8l3ItAINqPwdw_pMYT8pUJ");
+const makeClient = (createClient) => createClient("https://eqowzqpxewffljrzcegf.supabase.co", "sb_publishable_VQcE6kZLH8l3ItAINqPwdw_pMYT8pUJ");
 const byId = (id) => document.getElementById(id);
 const opener = byId("open-reading-account");
 const dialog = byId("reading-account");
@@ -26,73 +26,155 @@ let currentNote = null;
 const noteDrafts = new Map();
 const siteUrl = "https://wchengjia811-lang.github.io/english-study-library/";
 let accountId = null;
+let client = null;
 let pending = Promise.resolve();
+let sessionVersion = 0;
 
-async function useSession(session) {
-  const userId = session?.user.id;
-  if (userId === accountId) return;
-  accountId = userId;
-  notes.close();
-  review.close();
-  clearReview();
-  window.peaReadingProgress.disconnect();
-  login.hidden = Boolean(userId);
-  logout.hidden = !userId;
-  opener.textContent = userId ? session.user.email?.split("@")[0] || "已登录" : "登录账号";
-  byId("reading-account-title").textContent = opener.textContent;
-  if (!userId) {
-    status.textContent = "登录同一个账号后，可以在手机和电脑之间续读。";
-    return;
-  }
+const accountName = opener.querySelector(".account-name");
+const reviewButton = byId("review-button");
+const retry = document.createElement("button");
+retry.type = "button";
+retry.id = "reading-sync-retry";
+retry.textContent = "重新连接";
+retry.hidden = true;
+status.after(retry);
 
-  status.textContent = "正在读取云端进度…";
-  const { data, error } = await client.from("reader_progress").select("article_id,page,done");
-  if (accountId !== userId) return;
-  if (error) {
-    status.textContent = "云端进度暂时读取失败，请重新登录再试。";
-    return;
-  }
-  window.peaReadingProgress.connect(
-    Object.fromEntries(data.map(({ article_id, page, done }) => [article_id, { page, done }])),
-    (articleId, { page, done }) => {
-      pending = pending.then(async () => {
-        if (accountId !== userId) return;
-        const { error: saveError } = await client.from("reader_progress").upsert({
-          user_id: userId, article_id: articleId, page, done
-        });
-        if (accountId !== userId) return;
-        status.textContent = saveError ? "这次进度未同步，请联网后再翻一节重试。" : "阅读进度已同步。";
-      }).catch(() => {
-        if (accountId === userId) status.textContent = "阅读进度未同步。";
-      });
-    }
-  );
-  status.textContent = "已登录，新的阅读进度会保存到账号。";
-}
+const removeNote = document.createElement("button");
+removeNote.type = "button";
+removeNote.id = "reading-notes-delete";
+removeNote.textContent = "删除笔记";
+removeNote.hidden = true;
+notesSave.after(removeNote);
 
-document.querySelector(".masthead nav").append(opener);
 opener.hidden = false;
 opener.onclick = () => dialog.showModal();
 
-const reviewButton = document.createElement("button");
-reviewButton.type = "button";
-reviewButton.textContent = "笔记回顾";
-opener.before(reviewButton);
+const guestKey = "pea-guest-note-v1:";
+const scopeText = () => accountId ? "账号笔记" : "游客笔记仅保存在本机当前浏览器，登录后不会自动上传。";
+const draftKey = (userId, articleId) => (userId || "guest") + "/" + articleId;
+
+function readGuest(articleId) {
+  const raw = localStorage.getItem(guestKey + articleId);
+  if (raw === null) return null;
+  const record = JSON.parse(raw);
+  if (typeof record.content !== "string" || typeof record.version !== "string") throw new Error("Invalid note");
+  return record;
+}
+
+function guestEntries() {
+  const entries = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (!key?.startsWith(guestKey)) continue;
+    const article_id = key.slice(guestKey.length);
+    const record = readGuest(article_id);
+    if (record) entries.push({ article_id, ...record });
+  }
+  return entries;
+}
+
+// Each guest note has its own key. Check the revision again under a per-note lock
+// so two tabs cannot silently replace each other's edits.
+async function writeNote({ userId, articleId, version }, content) {
+  if (userId !== accountId) return null;
+  if (!userId) {
+    const key = guestKey + articleId;
+    const write = () => {
+      if (accountId || (readGuest(articleId)?.version ?? null) !== version) return null;
+      if (content === "") {
+        localStorage.removeItem(key);
+        return { version: null };
+      }
+      const next = { content, version: crypto.randomUUID() };
+      localStorage.setItem(key, JSON.stringify(next));
+      return next;
+    };
+    return navigator.locks ? navigator.locks.request(key, write) : write();
+  }
+
+  // A cleared cloud note retains its revision so an older device cannot
+  // accidentally overwrite a newer edit after a delete and recreate.
+  const table = client.from("reader_notes");
+  const changes = { content, version: (version ?? 0) + 1 };
+  const request = version === null
+    ? table.insert({ user_id: userId, article_id: articleId, ...changes })
+    : table.update(changes).eq("user_id", userId).eq("article_id", articleId).eq("version", version);
+  const { data, error } = await request.select("version").maybeSingle();
+  if (error && error.code !== "23505") throw error;
+  return data;
+}
+
+async function useSession(session) {
+  const userId = session?.user.id || null;
+  if (userId === accountId) return;
+  const version = ++sessionVersion;
+  accountId = userId;
+  notes.close();
+  currentNote = null;
+  notesText.value = "";
+  review.close();
+  clearReview();
+  reset.hidden = true;
+  reset.reset();
+  login.hidden = Boolean(userId);
+  logout.hidden = !userId;
+  accountName.textContent = userId ? session.user.email?.split("@")[0] || "已登录" : "登录账号";
+  byId("reading-account-title").textContent = accountName.textContent;
+  if (!userId) {
+    window.peaReadingProgress.disconnect();
+    status.textContent = "已退出。登录同一账号可同步阅读进度与账号笔记。";
+    return;
+  }
+
+  const changed = new Map();
+  function save(articleId, { page, done }) {
+    if (version !== sessionVersion) return;
+    changed.set(articleId, { page, done });
+    pending = pending.then(async () => {
+      if (version !== sessionVersion) return;
+      const { error } = await client.from("reader_progress").upsert({
+        user_id: userId, article_id: articleId, page, done
+      });
+      if (version === sessionVersion && reset.hidden) {
+        status.textContent = error ? "本次进度未同步，联网后请再翻一节重试。" : "阅读进度已同步。";
+      }
+    }).catch(() => {
+      if (version === sessionVersion && reset.hidden) status.textContent = "阅读进度未同步。";
+    });
+  }
+  window.peaReadingProgress.connect({}, save, userId);
+  status.textContent = "正在读取云端进度…";
+  try {
+    const { data, error } = await client.from("reader_progress").select("article_id,page,done")
+      .eq("user_id", userId);
+    if (version !== sessionVersion) return;
+    if (error) throw error;
+    const entries = Object.fromEntries(data.map(({ article_id, page, done }) => [article_id, { page, done }]));
+    for (const [id, value] of changed) entries[id] = value;
+    window.peaReadingProgress.connect(entries, save, userId);
+    if (reset.hidden) status.textContent = "已登录。阅读进度和账号笔记可在设备间同步，游客笔记仍留在本机。";
+  } catch {
+    if (version === sessionVersion && reset.hidden) status.textContent = "云端进度暂时读取失败，请联网后刷新重试。";
+  }
+}
 
 function clearReview() {
   reviewRequest += 1;
   reviewEntries = [];
   reviewList.replaceChildren();
   reviewSearch.value = "";
+  reviewStatus.textContent = "";
 }
 
 function renderReview() {
   const query = reviewSearch.value.trim().toLowerCase();
   const matching = reviewEntries.filter(({ title, content }) => (title + "\n" + content).toLowerCase().includes(query));
   reviewList.replaceChildren();
-  reviewStatus.textContent = matching.length ? "找到 " + matching.length + " 条笔记。"
+  const result = matching.length ? "找到 " + matching.length + " 条笔记。"
     : query ? "没有符合条件的笔记。" : "你还没有保存笔记。";
-  for (const { title, content, href } of matching) {
+  reviewStatus.textContent = scopeText() + "　" + result;
+  for (const entry of matching) {
+    const { title, content, href } = entry;
     const row = document.createElement("li");
     const details = document.createElement("details");
     const summary = document.createElement("summary");
@@ -110,15 +192,18 @@ function renderReview() {
         review.close();
         if (location.hash === href && href.startsWith("#read/")) {
           const paragraph = byId("paragraph-" + href.split("/")[2]);
-          if (paragraph && !paragraph.closest("[hidden]")) {
-            paragraph.focus();
-          } else {
-            window.dispatchEvent(new Event("hashchange"));
-          }
+          if (paragraph && !paragraph.closest("[hidden]")) paragraph.focus();
+          else window.dispatchEvent(new Event("hashchange"));
         }
       };
       details.append(link);
     }
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "delete-note";
+    remove.textContent = "删除笔记";
+    remove.onclick = () => deleteSaved(entry, remove);
+    details.append(remove);
     row.append(details);
     reviewList.append(row);
   }
@@ -127,11 +212,6 @@ function renderReview() {
 reviewSearch.oninput = renderReview;
 review.onclose = () => { if (!review.open) clearReview(); };
 reviewButton.onclick = async () => {
-  if (!accountId) {
-    status.textContent = "登录后即可回顾已保存的笔记。";
-    dialog.showModal();
-    return;
-  }
   clearReview();
   const request = reviewRequest;
   const userId = accountId;
@@ -139,39 +219,79 @@ reviewButton.onclick = async () => {
   reviewStatus.textContent = "正在读取笔记…";
   review.showModal();
   try {
-    const { data, error } = await client.from("reader_notes").select("article_id,content")
-      .eq("user_id", userId).order("article_id");
+    const { data, error } = userId
+      ? await client.from("reader_notes").select("article_id,content,version")
+        .eq("user_id", userId).order("article_id")
+      : { data: guestEntries() };
     if (!review.open || request !== reviewRequest || userId !== accountId) return;
     if (error) throw error;
     const articles = new Map([
       ...window.peaEditions.map(({ id, title }) => [id, { title, href: "#read/" + encodeURIComponent(id) }]),
       ...window.peaWriting.map(({ id, title }) => [id, { title, href: "#essay/" + encodeURIComponent(id) }])
     ]);
-    reviewEntries = data.filter(({ content }) => content.trim()).map(({ article_id, content }) => {
+    reviewEntries = data.filter(({ content }) => content.trim()).map(({ article_id, content, version }) => {
       const [id, key] = article_id.split(":");
       const article = articles.get(id);
       const paragraph = key && window.peaNoteLocation(id, key);
       return {
+        userId, articleId: article_id, version, content,
         title: (article?.title || id) + (paragraph ? " · " + paragraph.label : key ? " · 段落笔记" : ""),
-        href: paragraph?.href || article?.href,
-        content
+        href: paragraph?.href || article?.href
       };
     }).sort((a, b) => a.title.localeCompare(b.title, "zh-CN"));
     reviewSearch.disabled = false;
     renderReview();
     reviewSearch.focus();
   } catch {
-    if (review.open && request === reviewRequest) reviewStatus.textContent = "读取失败，请关闭后重新打开。";
+    if (review.open && request === reviewRequest) {
+      reviewStatus.textContent = userId ? "读取失败，请关闭后重新打开。" : "无法读取本机笔记，请检查浏览器存储权限。";
+    }
   }
 };
 
-function closeNotes(event) {
-  event.preventDefault();
-  if (currentNote && notesText.value !== currentNote.content && !window.confirm("笔记还没保存，确定要关闭吗？")) {
+async function deleteSaved(entry, button) {
+  const { userId, articleId } = entry;
+  if (accountId !== userId || button.disabled) return;
+  const fromReview = button !== removeNote;
+  const output = fromReview ? reviewStatus : notesStatus;
+  const request = reviewRequest;
+  const active = () => fromReview ? review.open && request === reviewRequest : currentNote === entry && notes.open;
+  const key = draftKey(userId, articleId);
+  if (noteDrafts.has(key)) {
+    output.textContent = "还有未保存的编辑，请先保存，或关闭编辑框并放弃草稿后再删除。";
     return;
+  }
+  if (!window.confirm(userId ? "确定删除这条账号笔记吗？其他设备也会同步删除。" : "确定删除本机这条笔记吗？")) return;
+  button.disabled = true;
+  if (!fromReview) notesSave.disabled = notesText.disabled = true;
+  try {
+    const result = await writeNote(entry, "");
+    if (!active()) return;
+    if (!result) {
+      output.textContent = "这条笔记已在别处更改，请关闭后重新打开。";
+      return;
+    }
+    if (currentNote?.articleId === articleId && !noteDrafts.has(key)) notes.close();
+    if (fromReview) {
+      reviewEntries = reviewEntries.filter(item => item !== entry);
+      renderReview();
+    }
+  } catch {
+    if (active()) output.textContent = "删除失败，请重试。";
+  } finally {
+    button.disabled = false;
+    if (!fromReview && currentNote === entry) notesSave.disabled = notesText.disabled = false;
+  }
+}
+
+function closeNotes(event) {
+  event?.preventDefault();
+  if (currentNote && notesText.value !== currentNote.content && !window.confirm("笔记还没保存，确定放弃这次编辑吗？")) {
+    return false;
   }
   if (currentNote) noteDrafts.delete(currentNote.draftKey);
   notes.close();
+  return true;
 }
 
 notes.oncancel = closeNotes;
@@ -185,40 +305,47 @@ notes.onclose = () => {
 document.addEventListener("click", async (event) => {
   const button = event.target.closest("[data-notes-article]");
   if (!button) return;
-  if (!accountId) {
-    status.textContent = "登录后即可保存和同步笔记。";
-    dialog.showModal();
-    return;
-  }
-  if (notes.open) {
-    notesText.focus();
-    return;
-  }
   const articleId = button.dataset.notesArticle;
-  const note = { userId: accountId, articleId, draftKey: accountId + "/" + articleId, content: "", version: null };
+  if (notes.open) {
+    if (currentNote?.articleId === articleId) {
+      notesText.focus();
+      return;
+    }
+    if (!closeNotes()) return;
+  }
+  const note = { userId: accountId, articleId, draftKey: draftKey(accountId, articleId), content: "", version: null };
   currentNote = note;
-  byId("reading-notes-article").textContent = button.dataset.notesTitle;
+  byId("reading-notes-article").textContent = button.dataset.notesTitle || "";
   notesText.value = "";
-  notesText.disabled = true;
-  notesSave.disabled = true;
+  notesText.disabled = notesSave.disabled = true;
+  removeNote.hidden = true;
+  removeNote.disabled = false;
   notesStatus.textContent = "正在读取笔记…";
-  button.parentElement.after(notes);
+  const paragraphId = articleId.split(":")[1];
+  const nearText = paragraphId && matchMedia("(max-width: 930px)").matches
+    && byId("paragraph-" + paragraphId)?.closest(".piece");
+  const slot = nearText || byId("note-slot");
+  if (slot) slot.append(notes);
+  else button.parentElement.after(notes);
   notes.show();
   try {
-    const { data, error } = await client.from("reader_notes").select("content,version")
-      .eq("user_id", note.userId).eq("article_id", note.articleId).maybeSingle();
+    const { data, error } = note.userId
+      ? await client.from("reader_notes").select("content,version")
+        .eq("user_id", note.userId).eq("article_id", note.articleId).maybeSingle()
+      : { data: readGuest(articleId) };
     if (!notes.open || currentNote !== note) return;
     if (error) throw error;
     const draft = noteDrafts.get(note.draftKey);
     if (draft) Object.assign(note, { content: draft.original, version: draft.version });
     else if (data) Object.assign(note, data);
     notesText.value = draft?.text ?? note.content;
-    notesText.disabled = false;
-    notesSave.disabled = false;
-    notesStatus.textContent = draft ? "已恢复本页未保存的笔记。" : "";
+    notesText.disabled = notesSave.disabled = false;
+    removeNote.hidden = !note.content.trim();
+    notesStatus.textContent = (draft ? "已恢复本页未保存的笔记。 " : "") + scopeText();
     notesText.focus();
   } catch {
-    if (notes.open && currentNote === note) notesStatus.textContent = "笔记读取失败，请关闭后重新打开。";
+    if (notes.open && currentNote === note) notesStatus.textContent = accountId
+      ? "笔记读取失败，请关闭后重新打开。" : "无法读取本机笔记，请检查浏览器存储权限。";
   }
 });
 
@@ -227,41 +354,55 @@ notesText.oninput = () => {
   const { draftKey, content, version } = currentNote;
   if (notesText.value === content) noteDrafts.delete(draftKey);
   else noteDrafts.set(draftKey, { text: notesText.value, original: content, version });
+  notesStatus.textContent = (notesText.value === content ? "" : "尚未保存。 ") + scopeText();
 };
 
+window.addEventListener("beforeunload", event => {
+  if (!noteDrafts.size) return;
+  event.preventDefault();
+  event.returnValue = true;
+});
+
+removeNote.onclick = () => { if (currentNote) deleteSaved(currentNote, removeNote); };
 notesForm.onsubmit = async (event) => {
   event.preventDefault();
   const note = currentNote;
   if (!note || note.userId !== accountId || notesSave.disabled) return;
   const content = notesText.value;
-  const version = (note.version ?? 0) + 1;
-  notesSave.disabled = true;
+  if (!content.trim()) {
+    notesStatus.textContent = note.content.trim() ? "如需清除这条笔记，请恢复原文后选择删除笔记。" : "请先写下笔记。";
+    return;
+  }
+  notesSave.disabled = removeNote.disabled = true;
   notesStatus.textContent = "正在保存…";
   try {
-    const table = client.from("reader_notes");
-    const request = note.version === null
-      ? table.insert({ user_id: note.userId, article_id: note.articleId, content, version })
-      : table.update({ content, version }).eq("user_id", note.userId)
-        .eq("article_id", note.articleId).eq("version", note.version);
-    const { data, error } = await request.select("version").maybeSingle();
+    const data = await writeNote(note, content);
+    const draft = noteDrafts.get(note.draftKey);
+    if (data && draft && draft.version === note.version) {
+      if (draft.text === content) noteDrafts.delete(note.draftKey);
+      else Object.assign(draft, { original: content, version: data.version });
+    }
     if (!notes.open || currentNote !== note) return;
-    if (error && error.code !== "23505") throw error;
     if (!data) {
-      notesStatus.textContent = "另一台设备已更新笔记。请先复制这次编辑，再关闭并重新打开，合并后保存。";
+      notesStatus.textContent = "别处已更新笔记。请先复制这次编辑，再关闭并重新打开，合并后保存。";
       return;
     }
     Object.assign(note, { content, version: data.version });
     notesText.oninput();
-    notesStatus.textContent = notesText.value === content ? "笔记已保存并同步。" : "已保存上一版，新的编辑还没保存。";
+    removeNote.hidden = false;
+    notesStatus.textContent = notesText.value !== content ? "已保存上一版，新的编辑还没保存。"
+      : note.userId ? "笔记已保存并同步。" : "已保存至本机当前浏览器，不会自动上传。";
   } catch {
-    if (notes.open && currentNote === note) notesStatus.textContent = "保存失败，文字还在，请重试。";
+    if (notes.open && currentNote === note) notesStatus.textContent = note.userId
+      ? "保存失败，文字还在，请重试。" : "本机保存失败，请检查浏览器存储空间或权限。文字仍在编辑框里。";
   } finally {
-    if (notes.open && currentNote === note) notesSave.disabled = false;
+    if (notes.open && currentNote === note) notesSave.disabled = removeNote.disabled = false;
   }
 };
 
 login.onsubmit = async (event) => {
   event.preventDefault();
+  if (!client) return;
   const fields = new FormData(login);
   const credentials = { email: fields.get("email").trim(), password: fields.get("password") };
   const signup = event.submitter?.value === "signup";
@@ -332,7 +473,7 @@ reset.onsubmit = async (event) => {
     }
     reset.reset();
     reset.hidden = true;
-    byId("reading-account-title").textContent = opener.textContent;
+    byId("reading-account-title").textContent = accountName.textContent;
     logout.hidden = false;
     status.textContent = "新密码已保存。以后可用邮箱和新密码直接登录。";
   } catch {
@@ -343,26 +484,65 @@ reset.onsubmit = async (event) => {
 };
 
 logout.onclick = async () => {
-  await pending;
-  const { error } = await client.auth.signOut({ scope: "local" });
-  if (error) status.textContent = "退出失败，请稍后再试。";
+  logout.disabled = true;
+  try {
+    await pending;
+    const { error } = await client.auth.signOut({ scope: "local" });
+    if (error) throw error;
+    await useSession(null);
+  } catch {
+    status.textContent = "退出失败，请稍后再试。";
+  } finally {
+    logout.disabled = false;
+  }
 };
 
-client.auth.onAuthStateChange((event, session) => {
-  setTimeout(async () => {
-    try {
-      await useSession(session);
-    } catch {
-      status.textContent = "暂时无法连接云端阅读进度。";
-    }
-    if (event === "PASSWORD_RECOVERY" && session) {
-      byId("reading-account-title").textContent = "设置新密码";
-      login.hidden = true;
-      logout.hidden = true;
-      reset.hidden = false;
-      if (!dialog.open) dialog.showModal();
-      reset.elements.namedItem("password").focus();
-      status.textContent = "请输入至少 8 位的新密码。";
-    }
-  }, 0);
-});
+function listenForSessions() {
+  client.auth.onAuthStateChange((event, session) => {
+    setTimeout(() => {
+      useSession(session).catch(() => {
+        status.textContent = "暂时无法连接云端阅读进度。";
+      });
+      if (event === "PASSWORD_RECOVERY" && session) {
+        byId("reading-account-title").textContent = "设置新密码";
+        login.hidden = logout.hidden = true;
+        reset.hidden = false;
+        if (!dialog.open) dialog.showModal();
+        reset.elements.namedItem("password").focus();
+        status.textContent = "请输入至少 8 位的新密码。";
+      }
+    }, 0);
+  });
+}
+
+// Guest reading and notes are ready before the optional account library loads.
+let attempt = 0;
+async function loadAccountService() {
+  const id = ++attempt;
+  retry.hidden = true;
+  status.textContent = "正在连接账号服务。未登录时也可在本机记笔记。";
+  const unavailable = () => {
+    if (client || id !== attempt) return;
+    status.textContent = "账号服务暂时无法连接。你仍可阅读并在本机记笔记。";
+    retry.hidden = false;
+  };
+  const timer = setTimeout(unavailable, 9000);
+  try {
+    const { createClient } = await import(id === 1 ? cloudModule : cloudModule + "?retry=" + id);
+    if (id !== attempt) return;
+    client = makeClient(createClient);
+    listenForSessions();
+    retry.hidden = true;
+    for (const button of login.querySelectorAll("button")) button.disabled = false;
+    status.textContent = "登录后可跨设备续读并同步账号笔记。游客笔记仅留在本机。";
+  } catch {
+    if (id === attempt) client = null;
+    unavailable();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+for (const button of login.querySelectorAll("button")) button.disabled = true;
+retry.onclick = loadAccountService;
+loadAccountService();
