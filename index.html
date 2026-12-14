@@ -12,16 +12,16 @@
   <link rel="stylesheet" href="reading.css?v=listen1">
   <script src="cover-previews.js?v=atlas1" defer></script>
   <!-- After adding a reading source, run node build-library.cjs and publish the updated index, catalog, books, articles, sitemap and RSS feed together. -->
-  <script src="catalog.js?v=7dcafb8183e1" defer></script>
-  <script src="library.js?v=listen1" defer></script>
+  <script src="catalog.js?v=d0d8582ed119" defer></script>
+  <script src="library.js?v=listen2" defer></script>
   <script src="journal-media.js?v=journal14" defer></script>
   <script src="atlas-land.js?v=atlas1" defer></script>
   <script src="atlas-locations.js?v=atlas1" defer></script>
   <script src="travel-atlas.js?v=atlas1" defer></script>
   <script src="study-tools.js?v=1" defer></script>
-  <script src="narrator.js?v=1" defer></script>
-  <script src="reading.js?v=listen1" defer></script>
-  <script type="module" src="reading-sync.js?v=listen1"></script>
+  <script src="narrator.js?v=listen2" defer></script>
+  <script src="reading.js?v=listen2" defer></script>
+  <script type="module" src="reading-sync.js?v=listen2"></script>
   <script type="module">
     // A dropped module request should not leave the account button unresponsive.
     const button = document.getElementById('open-reading-account');
@@ -33,7 +33,7 @@
         connecting = true;
         label.textContent = '连接中…';
         try {
-          await import('./reading-sync.js?v=listen1&retry=' + (++attempt));
+          await import('./reading-sync.js?v=listen2&retry=' + (++attempt));
           if (label.textContent === '连接中…') label.textContent = '登录';
           button.removeEventListener('click', open);
           if (requested && !document.getElementById('reading-account').open) button.click();

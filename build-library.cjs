@@ -25,7 +25,9 @@ for(const item of books){
 const raw=JSON.stringify(search);
 fs.writeFileSync('books/search.json',raw);
 const writing=digest(fs.readFileSync('writing-bank.js'));
-const catalog='window.peaEditions='+JSON.stringify(index)+';\nwindow.peaTranslations={};window.peaReadingGuide={};window.peaReadingHighlights={};window.peaWriting=[];\nwindow.peaSearchVersion="'+digest(raw)+'";window.peaEssaysVersion="'+writing+'";\n';
+require('./writing-bank.js');
+const titles=window.peaWriting.map(({id,title})=>({id,title}));
+const catalog='window.peaEditions='+JSON.stringify(index)+';\nwindow.peaTranslations={};window.peaReadingGuide={};window.peaReadingHighlights={};window.peaWriting=[];window.peaEssayTitles='+JSON.stringify(titles)+';\nwindow.peaSearchVersion="'+digest(raw)+'";window.peaEssaysVersion="'+writing+'";\n';
 fs.writeFileSync('catalog.js',catalog);
 let html=fs.readFileSync('index.html','utf8').replace(/catalog\.js\?v=[\w-]+/,'catalog.js?v='+digest(catalog));
 fs.writeFileSync('index.html',html);

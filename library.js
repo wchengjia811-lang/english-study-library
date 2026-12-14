@@ -7,10 +7,18 @@ function oncePerBook(key,start){
  }
  return downloads.get(key);
 }
-async function loadData(url){
+async function loadData(url,retry=true){
  const controller=new AbortController();
  const timer=setTimeout(()=>controller.abort(),18000);
- try{const response=await fetch(url,{signal:controller.signal});if(!response.ok)throw Error(url);return await response.json()}
+ try{
+  const response=await fetch(url,{signal:controller.signal});
+  if(!response.ok)throw Object.assign(Error(url),{status:response.status});
+  return await response.json();
+ }catch(error){
+  if(!retry||!(error instanceof TypeError||error.status>=500))throw error;
+  await new Promise(resolve=>setTimeout(resolve,450));
+  return loadData(url,false);
+ }
  finally{clearTimeout(timer)}
 }
 function loadEdition(item){

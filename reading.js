@@ -498,7 +498,9 @@ function renderEdition(item,targetKey,quick) {
    dismissTerm();window.stopVoice?.();page=next;save(!!progress[item.id]?.done);update(true);
  }
  picker.onchange=()=>change(+picker.value);
- full.onchange=()=>{const cur=group(active);if(cur)page=Math.floor(cur.index/sectionSize);update();if(cur)byId("paragraph-"+cur.key).scrollIntoView({block:'start'});save(!!progress[item.id]?.done)};
+ full.onchange=()=>{
+   if(!full.checked&&typeof voice!=='undefined'&&voice?.all)window.stopVoice?.();
+   const cur=group(active);if(cur)page=Math.floor(cur.index/sectionSize);update();if(cur)byId("paragraph-"+cur.key).scrollIntoView({block:'start'});save(!!progress[item.id]?.done)};
  byId('read-prev').onclick=()=>change(page-1);
  byId('read-next').onclick=()=>change(page+1);
  byId('read-done').onclick=()=>{const done=!progress[item.id]?.done;save(done);update();toast(done?'已记入书房 · 已读':'已移回书房 · 在读')};
@@ -508,7 +510,8 @@ function renderEdition(item,targetKey,quick) {
    if(pos!=null&&scrollY>300)window.scrollBy(0,byId('paragraph-'+active).getBoundingClientRect().top-pos)
  };
  update();showContext(target||first());
- if(!connecting&&!targetKey&&!existing?.done)save(false);
+ // A cold deep link may finish loading before the account's saved page arrives.
+ if(!awaitingProgress&&!targetKey&&!existing&&(!connecting||syncProgress))save(false);
  const list=[...book.querySelectorAll('.piece')];let raf=0,saveTimer,placeTimer;
  function track(){
   raf=0;if(!book.isConnected||book.hidden)return;
@@ -622,19 +625,21 @@ function bindTerms(item){
   };
  });
 }
-let connecting=false,previous="",returnY=0;
+let connecting=false,awaitingProgress=false,previous="",returnY=0;
 const shelfOffsets={};
 document.querySelector('.skip').onclick=e=>{
  e.preventDefault();byId('main').focus({preventScroll:true});byId('main').scrollIntoView({block:'start'});
 };
 window.peaReadingProgress={
- connect(entries,save,id){
+ connect(entries,save,id,loading=false){
+   awaitingProgress=loading;
    const sameReader=user===(id||'member')&&!byId('reader').hidden;
    user=id||"member";progress=entries;syncProgress=save;saved=get(shelfKey());
    if(sameReader&&((typeof voice!=="undefined"&&voice)||byId('reading-notes').open||byId('reader').querySelector('details[open]')||byId('show-full')?.checked))return;
    connecting=true;route();connecting=false;
  },
  disconnect(){
+   awaitingProgress=false;
    user='guest';progress=guestProgress;syncProgress=null;saved=get(shelfKey());
    connecting=true;route();connecting=false;
  }

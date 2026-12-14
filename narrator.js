@@ -98,7 +98,7 @@ function setupPlayer(item){
  };
 }
 function readAloud(btn,text){
- if(voice?.btn===btn){stopVoice();return}
+ if(voice?.btn===btn&&btn.id!=='speak-selection'){stopVoice();return}
  playRows([{text,el:btn.closest('.piece')?.querySelector('p')}],btn,false);
 }
 function phrasedAudio(rows){

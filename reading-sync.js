@@ -180,7 +180,7 @@ async function useSession(session) {
       if (version === sessionVersion && reset.hidden) status.textContent = "阅读进度未同步。";
     });
   }
-  window.peaReadingProgress.connect({}, save, userId);
+  window.peaReadingProgress.connect({}, save, userId, true);
   status.textContent = "正在读取云端进度…";
   try {
     const { data, error } = await client.from("reader_progress").select("article_id,page,done")
@@ -267,7 +267,7 @@ reviewButton.onclick = async () => {
     if (error) throw error;
     const articles = new Map([
       ...window.peaEditions.map(({ id, title }) => [id, { title, href: "#read/" + encodeURIComponent(id) }]),
-      ...window.peaWriting.map(({ id, title }) => [id, { title, href: "#essay/" + encodeURIComponent(id) }])
+      ...(window.peaWriting.length ? window.peaWriting : window.peaEssayTitles || []).map(({ id, title }) => [id, { title, href: "#essay/" + encodeURIComponent(id) }])
     ]);
     reviewEntries = data.filter(({ content }) => content.trim()).map(({ article_id, content, version }) => {
       const [id, key] = article_id.split(":");
