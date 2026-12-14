@@ -48,7 +48,21 @@ removeNote.hidden = true;
 notesSave.after(removeNote);
 
 opener.hidden = false;
-opener.onclick = () => dialog.showModal();
+const secret=login.elements.namedItem('password'),go=byId('auth-go'),swap=byId('auth-switch'), reveal=byId('reveal');
+function mode(create){
+  go.value=create?'signup':'login';
+  go.textContent=create?'创建账号':'登录';
+  swap.textContent=create?'已有账号？去登录':'没有账号？免费注册';
+  secret.autocomplete=create?'new-password':'current-password';
+  secret.placeholder=create?'至少 8 位字符':'输入密码';
+  secret.type='password';reveal.textContent='显示';
+  byId('reading-forgot').hidden=create;
+  byId('reading-account-title').textContent=create?'创建你的书房':'欢迎回来';
+}
+swap.onclick=()=>{mode(go.value!=='signup');secret.value='';status.textContent=go.value==='signup'?'请使用能收到验证邮件的邮箱。':'游客笔记仅保存在本机。';login.elements.namedItem('email').focus()};
+reveal.onclick=()=>{secret.type=secret.type==='password'?'text':'password';reveal.textContent=secret.type==='password'?'显示':'隐藏'};
+dialog.addEventListener('close',()=>{reset.reset();secret.value='';secret.type='password';reveal.textContent='显示'});
+opener.onclick = () => {if(!login.hidden){mode(false);if(client)status.textContent='游客笔记仅保存在本机。'}dialog.showModal()};
 
 const guestKey = "pea-guest-note-v1:";
 const scopeText = () => accountId ? "账号笔记" : "游客笔记仅保存在本机当前浏览器，登录后不会自动上传。";
@@ -435,7 +449,8 @@ login.onsubmit = async (event) => {
   if (!client) return;
   const fields = new FormData(login);
   const credentials = { email: fields.get("email").trim(), password: fields.get("password") };
-  const signup = event.submitter?.value === "signup";
+  const signup = go.value === "signup";
+  go.textContent=signup?'正在注册…':'正在登录…';
   for (const button of login.querySelectorAll("button")) button.disabled = true;
   try {
     status.textContent = signup ? "正在注册…" : "正在登录…";
@@ -445,18 +460,21 @@ login.onsubmit = async (event) => {
     if (result.error) {
       const offline = result.error.status === 0 || result.error.name === "AuthRetryableFetchError";
       status.textContent = offline ? "无法连接账号服务，请检查网络后重试。"
-        : signup ? "注册未完成。请检查邮箱后再试。" : "登录失败，请检查邮箱、密码和邮箱验证状态。";
+        : result.error.code==="email_not_confirmed" ? "请先在邮箱里点击验证链接，再回来登录。" : result.error.status===429 ? "请求太频繁，请稍等一会儿再试。" : signup ? "注册未完成，请检查邮箱和密码。" : "邮箱或密码不正确。忘记密码可以通过邮件重设。";
     } else if (!result.data.session) {
-      login.reset();
+      secret.value='';mode(false);
       status.textContent = "请查看验证邮件，确认邮箱后返回登录。";
     } else {
       login.reset();
-      await useSession(result.data.session);
+      const sync=useSession(result.data.session);
+      if(dialog.open&&reset.hidden){dialog.close();window.peaWelcome?.()}
+      await sync;
     }
   } catch {
     status.textContent = "连接失败，请稍后再试。";
   } finally {
     for (const button of login.querySelectorAll("button")) button.disabled = false;
+    go.textContent=go.value==='signup'?'创建账号':'登录';
   }
 };
 
@@ -575,7 +593,7 @@ async function loadAccountService() {
     listenForSessions();
     retry.hidden = true;
     for (const button of login.querySelectorAll("button")) button.disabled = false;
-    status.textContent = "登录后可跨设备续读并同步账号笔记。游客笔记仅留在本机。";
+    status.textContent = "游客笔记仅保存在本机。";
   } catch {
     if (id === attempt) client = null;
     unavailable();

@@ -5,46 +5,30 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="豌豆尖英语。读完整旅行经典，精读重点词句，或按篇查看 Simon 雅思写作范文与分析。">
   <title>豌豆尖英语 · 旅行精读与 Simon 写作</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="pea-180.png">
+  <link rel="alternate" type="application/rss+xml" title="豌豆尖英语 · 旅行精读" href="rss.xml">
   <link rel="canonical" href="https://wchengjia811-lang.github.io/english-study-library/">
-  <link rel="stylesheet" href="reading.css?v=atlas1">
+  <link rel="stylesheet" href="reading.css?v=listen1">
   <script src="cover-previews.js?v=atlas1" defer></script>
-  <script src="reading-editions.js?v=travel-images1" defer></script>
-  <script src="writing-bank.js?v=1" defer></script>
-  <script src="reading-translations.js?v=20261118" defer></script>
-  <script src="reading-highlights.js?v=20261118" defer></script>
-  <script src="reading-dendermonde.js?v=20261120" defer></script>
-  <script src="reading-monteriggioni.js?v=20261121" defer></script>
-  <script src="reading-nin.js?v=20261122" defer></script>
-  <script src="reading-hondarribia.js?v=gate-local1" defer></script>
-  <script src="reading-krumlov.js?v=20261124" defer></script>
-  <script src="reading-rothenburg.js?v=20261125" defer></script>
-  <script src="reading-valbonne-biot.js?v=20261126" defer></script>
-  <script src="reading-dinant.js?v=20261127" defer></script>
-  <script src="reading-obidos.js?v=20261128" defer></script>
-  <script src="reading-albarracin.js?v=20261129" defer></script>
-  <script src="reading-hallstatt.js?v=20261130" defer></script>
-  <script src="reading-bled.js?v=20261201" defer></script>
-  <script src="reading-visby.js?v=20261202" defer></script>
-  <script src="reading-kotor.js?v=20261203" defer></script>
-  <script src="reading-rye.js?v=20261204" defer></script>
-  <script src="reading-bacharach.js?v=20261206" defer></script>
-  <script src="reading-telc.js?v=20261207" defer></script>
-  <script src="reading-conwy.js?v=20261209" defer></script>
-  <script src="reading-ronda.js?v=20261210" defer></script>
-  <script src="reading-colmar.js?v=20261211" defer></script>
-  <script src="reading-sighisoara.js?v=20261212" defer></script>
-  <script src="reading-azay-le-rideau.js?v=20261213" defer></script>
-  <script src="reading-clovelly.js?v=20261214" defer></script>
+  <!-- After adding a reading source, run node build-library.cjs and publish the updated index, catalog, books, articles, sitemap and RSS feed together. -->
+  <script src="catalog.js?v=7dcafb8183e1" defer></script>
+  <script src="library.js?v=listen1" defer></script>
   <script src="journal-media.js?v=journal14" defer></script>
   <script src="atlas-land.js?v=atlas1" defer></script>
   <script src="atlas-locations.js?v=atlas1" defer></script>
   <script src="travel-atlas.js?v=atlas1" defer></script>
-  <script src="reading.js?v=atlas1" defer></script>
-  <script type="module" src="reading-sync.js?v=atlas1"></script>
+  <script src="study-tools.js?v=1" defer></script>
+  <script src="narrator.js?v=1" defer></script>
+  <script src="reading.js?v=listen1" defer></script>
+  <script type="module" src="reading-sync.js?v=listen1"></script>
   <link rel="icon" href="pea.svg" type="image/svg+xml">
   <meta name="theme-color" content="#fbfaf6">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="豌豆尖英语">
+  <meta name="twitter:card" content="summary_large_image">
   <meta property="og:title" content="豌豆尖英语 · 旅行精读">
-  <meta property="og:description" content="跟随英美作家走进欧洲小城。读英文原作，逐段对照中文，收藏地道表达。">
+  <meta property="og:description" content="跟随英文游记走进世界各地的小城。读英文原作，逐段对照中文，收藏地道表达。">
   <meta property="og:image" content="https://wchengjia811-lang.github.io/english-study-library/assets/travel/clovelly-harbour.jpg">
 </head>
 <body>
@@ -92,8 +76,10 @@
       <p class="study-info">收藏与摘录保存在当前浏览器。登录后，账号笔记和阅读章节可以跨设备同步。</p>
     </section>
     <article id="reader" hidden></article>
+    <div id="load-state" class="empty" role="status" hidden></div>
     <noscript>请启用 JavaScript 以打开文章和范文。</noscript>
   </main>
+  <dialog id="flash" aria-label="摘录复习"></dialog>
   <dialog id="finder" aria-label="搜索旅行和写作">
     <div class="search-box field" data-icon="search"><input id="query" type="search" autofocus autocomplete="off" placeholder="搜索城市、英文原句、译文或写作话题" aria-label="搜索全站"><button class="icon" data-icon="x" data-close aria-label="关闭"></button></div>
     <div id="results"></div>
@@ -108,13 +94,16 @@
   </dialog>
   <div id="notice" role="status" hidden></div>
   <dialog id="reading-account" aria-labelledby="reading-account-title">
-    <h2 id="reading-account-title">登录账号</h2>
-    <form id="reading-login">
-      <p><label>邮箱 <input name="email" type="email" autocomplete="email" required></label></p>
-      <p><label>密码 <input name="password" type="password" autocomplete="current-password" minlength="8" required></label></p>
-      <button type="submit">登录</button>
-      <button type="submit" value="signup">注册</button>
-      <button id="reading-forgot" type="button">忘记密码</button>
+    <button class="icon dismiss" data-close data-icon="x" aria-label="关闭账号窗口"></button>
+    <img class="welcome" src="assets/travel/study-desk.webp" alt="" loading="lazy">
+    <h2 id="reading-account-title">欢迎回来</h2>
+    <form id="reading-login" method="dialog">
+      <p class="welcome-sub">换一台设备，也能接着读、接着写笔记。</p>
+      <p><label>邮箱 <input name="email" placeholder="you@example.com" type="email" autocomplete="email" autofocus required></label></p>
+      <p class="password-field"><label>密码 <input name="password" type="password" placeholder="输入密码" autocomplete="current-password" minlength="8" required></label><button id="reveal" type="button">显示</button></p>
+      <button id="reading-forgot" type="button">忘记密码？</button>
+      <button id="auth-go" type="submit">登录</button>
+      <button id="auth-switch" type="button">没有账号？免费注册</button>
     </form>
     <form id="reading-reset" hidden>
       <p><label>新密码 <input name="password" type="password" autocomplete="new-password" minlength="8" required></label></p>
@@ -123,18 +112,17 @@
     </form>
     <button id="reading-logout" type="button" hidden>退出登录</button>
     <p id="reading-sync-status" role="status"></p>
-    <form method="dialog"><button>关闭</button></form>
   </dialog>
   <dialog id="reading-recovery" aria-labelledby="reading-recovery-title">
     <h2 id="reading-recovery-title">忘记密码</h2>
-    <form id="reading-recovery-form">
+    <form id="reading-recovery-form" method="dialog">
       <p><label>注册邮箱 <input name="email" type="email" autocomplete="email" required autofocus></label></p>
       <button type="submit">发送重置邮件</button>
     </form>
     <p id="reading-recovery-status" role="status"></p>
     <form method="dialog"><button>返回登录</button></form>
   </dialog>
-  <dialog id="notes-review" aria-labelledby="notes-review-title" style="width:min(48rem, 90vw);max-height:85vh;overflow:auto">
+  <dialog id="notes-review" aria-labelledby="notes-review-title">
     <h2 id="notes-review-title">笔记回顾</h2>
     <p><label>搜索笔记 <input id="notes-review-search" type="search" placeholder="文章标题或笔记关键词" autofocus></label></p>
     <p id="notes-review-status" role="status"></p>
@@ -146,7 +134,7 @@
     <p id="reading-notes-article"></p>
     <form id="reading-notes-form">
       <p><label for="reading-notes-text">笔记内容</label></p>
-      <textarea id="reading-notes-text" rows="9" cols="45" style="max-width:100%;box-sizing:border-box" maxlength="12000" placeholder="记下生词、句子或自己的想法"></textarea>
+      <textarea id="reading-notes-text" rows="9" cols="45" maxlength="12000" placeholder="记下生词、句子或自己的想法"></textarea>
       <p id="reading-notes-status" role="status"></p>
       <button type="submit">保存笔记</button>
       <button id="reading-notes-close" type="button">关闭</button>
@@ -163,6 +151,8 @@
   <aside id="selection-lookup" class="selection-lookup" aria-label="选中文字查询" hidden>
     <strong id="lookup-text" lang="en"></strong>
     <button id="collect" data-icon="bookmark" type="button">摘录</button>
+    <button id="speak-selection" data-icon="sound" type="button">朗读</button>
+    <button id="show-translation" type="button" hidden>看段译</button>
     <a id="lookup-dictionary" target="_blank" rel="noopener noreferrer">查词</a>
     <a id="lookup-background" target="_blank" rel="noopener noreferrer">看背景</a>
     <button id="lookup-close" type="button" aria-label="关闭查词栏">×</button>

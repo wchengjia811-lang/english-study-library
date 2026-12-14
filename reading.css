@@ -624,9 +624,87 @@ dialog [role=status]{font-size:13px;color:var(--muted)}
  .atlas-page .card-text{min-height:90px}
 }
 @media(max-width:380px){.atlas-page .card-image{width:26%}}
+#reading-account,#reading-recovery{width:min(420px,94vw);padding:28px 36px;border-radius:24px;text-align:center}
+#reading-account .welcome{width:190px;height:76px;object-fit:contain;margin:0 auto 14px;mix-blend-mode:multiply}
+[data-theme=night] #reading-account .welcome{display:none}
+#reading-account h2,#reading-recovery h2{font:700 27px var(--song);margin-bottom:6px}
+#reading-account .dismiss{position:absolute;right:12px;top:12px}
+#reading-login p:not(.welcome-sub),#reading-recovery label,#reading-reset label{display:block;text-align:left}
+#reading-login .welcome-sub{font-size:14px;color:var(--muted);margin:0 0 22px}
+#reading-login button:not([type=submit]){background:none;border:0;color:var(--blue);font-size:13px;padding:6px 0;margin:0}
+#reading-login input{padding:11px 14px;border-radius:11px}
+#reading-login input:focus{outline:2px solid var(--blue);outline-offset:1px}
+#reading-login .password-field{position:relative}
+#reading-login #reveal{position:absolute;bottom:10px;right:14px}
+#reading-login input[name=password]{padding-right:54px}
+#reading-forgot{display:flex;margin-left:auto!important}
+#reading-login #auth-go,#reading-recovery button[type=submit]{width:100%;border-radius:12px;padding:13px;font-size:16px;margin:13px 0 8px}
+#reading-sync-status:empty{display:none}
+#listen-panel{position:absolute;top:100%;right:0;max-width:100%;display:flex;align-items:center;flex-wrap:wrap;gap:9px;padding:13px 16px;background:var(--surface);box-shadow:var(--shade);border:1px solid var(--line);border-radius:0 0 14px 14px}
+#listen-panel select,#listen-panel button{padding:6px 9px;font-size:13px;min-height:34px}
+#listen-panel small{width:100%;color:var(--muted)}
+.prose .speaking{background:var(--mist);box-shadow:-4px 0 var(--blue);scroll-margin-top:185px!important}
+[data-say][aria-pressed=true]{background:var(--mist);color:var(--blue)}
+@media(max-width:800px){
+ .read-controls button span{display:none}
+ .reading-bar .read-controls{gap:0}
+ #listen-panel{gap:4px;padding:9px}
+ #listen-panel select,#listen-panel button{padding:6px 4px;font-size:12px}
+ .selection-lookup{flex-wrap:wrap}
+ .selection-lookup strong{min-width:55px}
+ .selection-lookup button svg{display:none}
+}
+@media(max-width:420px){.reading-bar .read-controls button{width:30px}.reading-bar .all-sections{font-size:12px}.reading-bar .read-controls b{max-width:32vw}}
+@media(max-width:360px){#copy-link{display:none}}
+@media(prefers-reduced-motion:no-preference){#reading-account[open],#reading-recovery[open],#listen-panel{animation:page-in .2s ease-out}}
 @media print{
  .masthead,.reading-bar,.paragraph-sidebar,.article-view,footer,.piece-actions button,.next-story,.pagination{display:none!important}
  .reading-layout{display:block}
  .prose p[lang=en]{font-size:13pt}
  .article-head:has(.article-view){padding-right:0;min-height:0}
+}
+
+#notes-review{width:min(48rem,90vw);max-height:85vh;overflow:auto}
+#reading-notes-text{max-width:100%}
+
+/* Fit narration inside the sticky toolbar; keep all text exposed. */
+.reading-bar{flex-wrap:wrap}
+#listen-panel{position:static;order:5;flex-basis:100%;gap:10px;margin-top:8px;padding:9px 12px;border-radius:10px;background:var(--mist);border:0;box-shadow:none}
+#listen-panel small{flex:1;min-width:180px;color:var(--body)}
+#listen-panel select{background:var(--paper)}
+#end-play{order:5;margin-left:auto}
+#listen[aria-expanded=true]{color:var(--blue);background:var(--mist)}
+.prose p.speaking[lang=en]{scroll-margin-top:180px!important;box-shadow:-3px 0 var(--blue),-10px 0 var(--mist);background:color-mix(in srgb,var(--mist) 65%,transparent)}
+.bridge{margin-top:15px}
+.bridge textarea{width:100%;margin:14px 0 0;resize:vertical;font:18px/1.5 var(--serif)}
+.bridge small{color:var(--muted)}
+.bridge a{display:inline-flex;align-items:center;gap:6px;margin-top:14px;color:var(--blue)}
+.bridge blockquote{margin-top:9px}
+.word-tools{justify-content:flex-start;flex-wrap:wrap}
+.word-tools p{margin-right:auto}
+#flash .cue{font:22px/1.7 var(--serif);margin-bottom:13px;overflow-wrap:anywhere}
+#flash a{font-size:13px}
+#flash #flip{display:flex;margin:24px auto 0}
+#flash #answer p{background:var(--mist);padding:15px;margin:16px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+#flash .twin button{padding-inline:13px}
+@media(max-width:780px){
+ #listen-panel{gap:6px;padding:7px 6px}
+ #listen-panel small{order:6;flex-basis:100%;font-size:12px}
+ #listen-panel select{max-width:34%}
+ .word-tools p{flex-basis:100%}
+ .read-controls{gap:2px}
+}
+@media(max-width:385px){
+ #listen-panel select{max-width:32%;font-size:11px}
+ #listen-panel button{font-size:11px}
+ .reading-bar .read-controls button{width:29px}
+}
+
+#try-voice{color:var(--blue);font-weight:600}
+@media(max-width:480px){
+ #listen-panel{gap:2px}
+ #listen-panel select{max-width:32%;font-size:12px;padding:6px 1px}
+ #listen-panel button{padding-inline:4px;font-size:12px}
+ #listen-panel #speaker{width:30%}
+ #end-play svg{width:14px}
 }
