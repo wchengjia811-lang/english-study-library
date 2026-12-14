@@ -22,6 +22,8 @@ window.peaNoteLocation = (articleId, key) => {
 
 const byId = id => document.getElementById(id);
 const icons = {
+ map:'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17',
+ closeup:'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
  search:'M20.5 20.5 16 16 M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0',
  user:'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21v-1a7 6 0 0 1 7-6h2a7 6 0 0 1 7 6v1',
  moon:'M21 13.4A9.4 9.4 0 0 1 10.6 3 9.3 9.3 0 1 0 21 13.4Z',
@@ -64,15 +66,27 @@ const titleParts=item=>item.title.split("｜");
 const city=item=>titleParts(item)[0];
 const headline=item=>titleParts(item)[1]||item.title;
 const levelOf=i=>(i.level||guides[i.id]?.level||'进阶').replace("中级","中阶").replace("高级","进阶");
-const collection=[...editions].sort((a,b)=>dateOf(b).localeCompare(dateOf(a)));
-const items=[...collection,...writing], findItem=id=>items.find(i=>i.id===id);
-const todayItem=collection[0], media=window.peaLocalImages||{};
+const beijingDay=()=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+let issueDay=beijingDay(), slide=0, mapMode=false;
+const published=()=>editions.filter(i=>dateOf(i)<=issueDay).sort((a,b)=>dateOf(b).localeCompare(dateOf(a)));
+let collection=published(), items=[...collection,...writing];
+const findItem=id=>items.find(i=>i.id===id), media=window.peaLocalImages||{};
+const covers={
+ "clovelly-sea":{name:"The Sound of the Sea",art:"assets/travel/clovelly-art.webp",intro:"浪花的白沫可以画，海的声音呢？跟随奈特走进英格兰的小渔港，听一场从黄昏到深夜的潮汐。"},
+ "azay-le-rideau":{name:"Azay-le-Rideau",intro:"亨利·詹姆斯到法国小城看城堡，却先花了笔墨写一顿早饭。跟着他慢慢走，看看水面怎样托起一座城堡。"},
+ "hallstatt-lake-village":{name:"Hallstatt",intro:"湖水、山坡、紧贴岸边的房屋。一座被无数镜头拍过的村庄，怎样应对慕名而来的游客？"},
+ "obidos-books-walls":{name:"Óbidos",intro:"葡萄牙一座城墙环抱的小镇，为什么会和书结缘？走进奥比杜什，读一读城墙里的文学生活。"}
+};
+const featured=()=>[...new Set([collection[0],...Object.keys(covers).map(findItem)])].filter(Boolean).slice(0,4);
 const imageUrl=url=>media[url]?'assets/travel/'+media[url]:url;
-const picture=(url,alt='',eager=false)=>`<img src="${safe(imageUrl(url))}" ${media[url]?`data-backup="${safe(url)}"`:''} alt="${safe(alt)}" ${eager?'fetchpriority="high"':'loading="lazy"'} decoding="async">`;
+function picture(url,alt='',eager=false){
+ const src=imageUrl(url),thumb=window.peaPreviews?.[src];
+ return `${thumb?`<span aria-hidden="true" class="preview" style="background-image:url(data:image/webp;base64,${thumb})"></span>`:''}<img src="${safe(src)}" ${media[url]?`data-backup="${safe(url)}"`:''} alt="${safe(alt)}" ${eager===true?'fetchpriority="high"':eager==='near'?'loading="eager"':'loading="lazy"'} decoding="async">`;
+}
 document.addEventListener("error",e=>{
  const img=e.target;if(img.tagName!=="IMG")return;
  if(img.dataset.backup){img.src=img.dataset.backup; delete img.dataset.backup;}
- else {img.hidden=true;img.parentElement.classList.add("no-image");}
+ else {img.hidden=true;img.parentElement.classList.add("no-image");const mini=img.previousElementSibling;if(mini?.matches('.preview'))mini.classList.add('fallback');}
 },true);
 function filters(id, choices, selected, change){
  const el=byId(id);
@@ -111,29 +125,37 @@ function meta(item,place=false){
  const first = place ? item.country+' · '+city(item) : item.country;
  return `<div class="meta"><span>${icon('pin',16)}${safe(first)}</span><span>${icon("clock",16)}${item.minutes} 分钟</span><span>${icon("levels",16)}${safe(levelOf(item))}</span></div>`;
 }
-function card(i){
+function card(i,index){
  const state=progress[i.id], tag=state?.done?'已读完':state?'读到第 '+(state.page+1)+' 节':'';
  return `<article class="cover-card"><a href="${pathOf(i)}" aria-label="${safe(i.title)}">
-  <div class="card-image">${picture(i.cover,city(i))}${tag?`<span class="tag">${tag}</span>`:''}</div>
-  <div class="card-text">${meta(i)}<h3>${safe(i.title.replace("｜"," · "))}</h3><p lang="en">${safe(i.english.replace(/ · (Introduction.*|Understand.*|History|By foot)$/,''))}</p></div></a>${mark(i)}</article>`;
+  <div class="card-image">${picture(i.cover,city(i),index<3?'near':false)}${tag?`<span class="tag">${tag}</span>`:''}</div>
+  <div class="card-text"><div class="card-line">${meta(i)}<time datetime="${dateOf(i)}">${dateOf(i).slice(5).replace('-',' / ')}</time></div><h3>${safe(i.title.replace("｜"," · "))}</h3><p lang="en">${safe(i.english.split(' · ')[0])}</p></div></a>${mark(i)}</article>`;
 }
 function renderDaily(){
- const item=todayItem,day=dateOf(item);
- const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+ const choices=featured(),item=choices[slide]||choices[0],day=dateOf(item);
+ const today=beijingDay();
  const dateline=new Date(day+"T12:00:00+08:00").toLocaleDateString("zh-CN",{timeZone:"Asia/Shanghai",month:"long",day:"numeric",weekday:"long"});
- const art=item.id==="clovelly-sea", title=art?"The Sound of the Sea":item.english.split(" · ")[0];
+ const pick=covers[item.id],art=pick?.art,title=pick?.name||item.english.split(" · ")[0];
  const quick=item.blocks[highlights[item.id]?.quick];
- const intro=art?'浪花的白沫可以画，海的声音呢？跟随奈特走进英格兰的小渔港，听一场从黄昏到深夜的潮汐。':item.intro;
+ const intro=pick?.intro||item.intro;
  const name=art?"渔村静下来，海声更响了":headline(item);
  byId('daily-read').innerHTML=`<a class="feature-art ${art?'watercolour':''}" href="${pathOf(item)}" aria-label="打开${safe(item.title)}">
- ${picture(art?'assets/travel/clovelly-art.webp':item.cover,art?'克洛夫利渔港水彩插画，AI 辅助创作':city(item),true)}</a>
+ ${picture(art||item.cover,art?'克洛夫利渔港水彩插画，AI 辅助创作':city(item),true)}</a>
  <div class="lead">
- <div class="issue"><strong>${icon('sun',18)} ${day===today?'今日精读':'最新精读'}</strong><time datetime="${day}">${dateline}</time></div>
+ <div class="issue"><strong>${icon(slide?'book':'sun',18)} ${slide?'编辑选读':day===today?'今日精读':'最新精读'}</strong><time datetime="${day}">${dateline}</time></div>
  <h1 lang="en" class="${title.length>23?'long':''}">${safe(title)}</h1>
  <h2>${safe(name)}</h2>
  <p>${safe(intro)}</p>${meta(item,true)}
  <div class="feature-actions"><a class="primary button" href="${pathOf(item)}">${progress[item.id]?.done?"重读原文":progress[item.id]?"继续精读":"开始精读"} ${icon("right")}</a>
  ${quick?.text&&item.minutes>5?`<a class="quick-link" href="${pathOf(item)}/${paragraphKey(quick)}/quick">${icon("book",18)} 先读一段</a>`:""}${mark(item)}</div></div>`;
+ if(choices.length>1){
+  const daily=byId('daily-read');
+  daily.insertAdjacentHTML('beforeend',`<div class="issue-switch"><button data-step="-1" aria-label="上一篇精选">${icon('left',17)}</button><span aria-live="polite">0${slide+1} <i></i> 0${choices.length}<span class="sr"> ${safe(item.title)}</span></span><button data-step="1" aria-label="下一篇精选">${icon('right',17)}</button></div>`);
+  daily.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{
+    const step=b.dataset.step;slide=(slide+Number(step)+choices.length)%choices.length;renderDaily();
+    daily.querySelector('[data-step="'+step+'"]').focus({preventScroll:true});
+  });
+ }
  const recent=recentItems(false).find(i=>i.id!==item.id);
  byId("resume").hidden=!recent;
  byId("resume").innerHTML=recent?`<a href="${pathOf(recent)}">${icon('book')} <b>继续上次阅读</b> <span>${safe(recent.title)}</span><small>第 ${progress[recent.id].page+1} 节</small>${icon("right")}</a>`:"";
@@ -142,18 +164,31 @@ function renderShelf(){
  const country=byId('country').value, level=byId('level').value;
  const matches=collection.filter(i=>(!country||i.country===country)&&(!level||levelOf(i)===level)&&
   (shelfMode==='all'||shelfMode==='short'&&i.minutes<=5||shelfMode==='long'&&i.minutes>5||shelfMode==='unread'&&!progress[i.id]));
- if(!country&&!level&&shelfMode==='all'&&matches.length>1)matches.push(matches.shift());
+ const available=!!(window.renderPeaAtlas&&window.peaLand&&window.peaLocations);
+ const showMap=mapMode&&available&&!!matches.length;
+ byId("as-map").hidden=!available;
+ byId("as-map").setAttribute('aria-pressed',String(mapMode));
+ byId("atlas").hidden=!showMap;
+ if(showMap)window.renderPeaAtlas(matches);
  const el=byId("articles");el.classList.toggle('rows',!!prefs.list);
- el.innerHTML=matches.slice(0,pageLimit).map(card).join("")||`<div class="empty">暂时没有匹配的文章。<button id="clear-filters" class="border">清除筛选</button></div>`;
+ el.hidden=showMap;
+ el.innerHTML=showMap?'':matches.slice(0,pageLimit).map(card).join("")||`<div class="empty">暂时没有匹配的文章。<button id="clear-filters" class="border">清除筛选</button></div>`;
  const clear=byId("clear-filters");if(clear)clear.onclick=()=>{byId("country").value=byId("level").value="";byId('filters').firstChild.click()};
- byId('as-list').setAttribute('aria-pressed',String(!!prefs.list));
- byId('as-grid').setAttribute('aria-pressed',String(!prefs.list));
- byId("more").hidden=pageLimit>=matches.length;
+ byId('as-list').setAttribute('aria-pressed',String(!showMap&&!!prefs.list));
+ byId('as-grid').setAttribute('aria-pressed',String(!showMap&&!prefs.list));
+ byId("more").hidden=showMap||pageLimit>=matches.length;
  byId('more').innerHTML=`查看更多 · 还剩 ${matches.length-pageLimit} 篇 ${icon('down',16)}`;
 }
 byId('more').onclick=()=>{const prev=pageLimit;pageLimit+=9;renderShelf();byId('articles').children[prev]?.firstChild.focus({preventScroll:true})};
-byId('as-list').onclick=()=>{prefs.list=true;remember();renderShelf()};
-byId('as-grid').onclick=()=>{prefs.list=false;remember();renderShelf()};
+function displayShelf(map,list){
+ mapMode=map;prefs.list=list;remember();
+ history.replaceState(history.state,'',map?'#map':'#home');
+ renderShelf();
+ if(map)byId('library').scrollIntoView({block:'start'});
+}
+byId('as-list').onclick=()=>displayShelf(false,true);
+byId('as-grid').onclick=()=>displayShelf(false,false);
+byId('as-map').onclick=()=>displayShelf(!mapMode,prefs.list);
 function resetShelf(){pageLimit=9;renderShelf()}
 for(const c of [...new Set(editions.map(i=>i.country))].sort((a,b)=>a.localeCompare(b,'zh-CN')))byId('country').add(new Option(c,c));
 byId('country').onchange=byId('level').onchange=resetShelf;
@@ -194,20 +229,33 @@ const termInfo=key=>{
 const wordMark=key=>`<button aria-label="收藏表达" title="收藏表达" aria-pressed="${!!saved.words?.[key]}" data-word="${key}" class="icon word-mark">${icon("star",17)}</button>`;
 function renderStudy(){
  const current=recentItems(false),done=recentItems(true),books=favorites("books").map(findItem).filter(Boolean), words=favorites('words').filter(termInfo);
- byId('summary').textContent=`读完 ${done.length} 篇，收藏 ${books.length} 篇，摘录 ${words.length} 个表达。收藏仅保存在当前浏览器。`;
- const tabs=[['current','在读 '+current.length],['saved','收藏 '+books.length],['words','表达 '+words.length],['done','已读 '+done.length]];
+ const clips=Object.entries(saved.clips||{}).filter(([,c])=>findItem(c.id)).sort((a,b)=>b[1].time-a[1].time);
+ const tabs=[['current','在读 '+current.length],['saved','收藏 '+books.length],['words','摘录 '+(words.length+clips.length)],['done','已读 '+done.length]];
+ byId('summary').textContent=done.length?`已经读完 ${done.length} 篇游记，走过 ${new Set(done.map(i=>i.country)).size} 个国家。`:'读到哪一段，就从哪一段继续。';
  filters('study-tabs',tabs,studyTab,v=>{studyTab=v;renderStudy()});
  const el=byId('study-list');
- if(studyTab==='words'&&words.length){
-  el.innerHTML=`<div class="twin word-tools"><p>先回忆词义，再展开核对。</p><button id="export-words" class="border">${icon('copy',16)}复制为 Markdown</button></div>`+
+ if(studyTab==='words'&&(words.length||clips.length)){
+  const clipHref=c=>pathOf(findItem(c.id))+(c.key?'/'+encodeURIComponent(c.key):'');
+  el.innerHTML=`<div class="twin word-tools"><p>${clips.length} 条原文 · ${words.length} 个表达</p><button id="export-words" class="border">${icon('copy',16)}复制为 Markdown</button></div>`+
+   clips.map(([k,c])=>`<div class="word-row clip"><blockquote lang="en">${safe(c.text)}</blockquote><a href="${safe(clipHref(c))}">${safe(findItem(c.id).title)} ↗</a><button class="icon" aria-label="移除摘录" data-drop="${safe(k)}">${icon('x',16)}</button></div>`).join("")+
    words.map(k=>{
     const w=termInfo(k);
     return `<div class="word-row"><details><summary lang="en">${safe(w.term)}</summary><p>${safe(w.meaning)}</p></details><a href="${w.href}">${safe(w.title)} ↗</a>${wordMark(k)}</div>`;
    }).join('');
-  byId("export-words").onclick=()=>copy(words.map(k=>{const w=termInfo(k);return `- **${w.term}**　${w.meaning}\n  [${w.title}](${location.origin+location.pathname+w.href})`}).join('\n'));
+  el.querySelectorAll('[data-drop]').forEach(b=>b.onclick=()=>{
+   if(!confirm("从书房移除这条摘录？"))return;
+   delete saved.clips[b.dataset.drop];flush();renderStudy();
+  });
+  byId("export-words").onclick=()=>copy([...clips.map(([,c])=>`> ${c.text}\n\n[${findItem(c.id).title}](${location.origin+location.pathname+clipHref(c)})\n`),...words.map(k=>{const w=termInfo(k);return `- **${w.term}**　${w.meaning}\n  [${w.title}](${location.origin+location.pathname+w.href})`})].join('\n'));
   return;
  }
  const list={current,saved:books,done,words:[]}[studyTab];
+ if(studyTab==='current'&&!current.length){
+  const fresh=collection.filter(i=>!progress[i.id]?.done);
+  const sample=[...new Set([fresh[0],fresh.find(i=>i.minutes<=3),fresh.find(i=>levelOf(i)==='入门'),...fresh])].filter(Boolean).slice(0,3);
+  el.innerHTML=`<h2 class="shelf-heading">${fresh.length?(done.length?'下一站，读一座新城':'选一篇，开始你的第一次旅行'):'走过的城市，值得再读一遍'}</h2><div class="articles">${(sample.length?sample:collection.slice(0,3)).map(card).join('')}</div>`;
+  return;
+ }
  const hints={current:"打开一篇游记，下次可以从这里接着读。",saved:"点文章上的书签，把想读的游记和范文放到这里。",words:"点开高亮的英文表达，再点星标，就能在这里复习。",done:"在文末标记读完，留下你的旅行足迹。"};
  el.innerHTML=list.length?`<div class="articles">${list.map(i=>i.task?essayCard(i):card(i)).join('')}</div>`:`<div class="empty">${icon('book',32)}<p>${hints[studyTab]}</p><a href="#home" class="border">去旅行书架 ${icon('right',16)}</a></div>`;
 }
@@ -302,7 +350,9 @@ function termList(item,terms){
 }
 function toolbar(item,sections){
  return `<div class="reading-bar"><div class="read-controls">${sections?`<label class="select-wrap"><select id="read-section" aria-label="阅读位置">${sections.map((_,i)=>`<option value="${i}">第 ${i+1} / ${sections.length} 节</option>`).join("")}</select></label>
- <label class="all-sections" ${sections.length===1?'hidden':''}><input type="checkbox" id="show-full">全文</label>`:`<b>${safe(item.task)} · ${safe(item.type)}</b>`}</div><div class="read-controls">
+ <label class="all-sections" ${sections.length===1?'hidden':''}><input type="checkbox" id="show-full">全文</label>`:`<b>${safe(item.task)} · ${safe(item.type)}</b>`}</div>
+ <a class="return-to-shelf" href="${item.task?'#writing':mapMode?'#map':'#home'}">${icon("left",16)}${item.task?'Simon 写作':mapMode?'旅行地图':'旅行书架'}</a>
+ <div class="read-controls">
  ${sections?`<button id="all-zh" type="button" aria-pressed="false" title="全部译文" aria-label="全部译文">${icon("translate")}<span>双语</span></button>`:''}
  <button id="open-lookup-tool" aria-label="查词工具">${icon("search")}<span>查词</span></button>
  <button id="display-open" aria-label="阅读设置" title="字号和专注模式">Aa</button>
@@ -350,9 +400,12 @@ function renderEdition(item,targetKey,quick) {
       ${"speechSynthesis" in window?`<button aria-label="朗读本段" title="朗读本段" data-say="${block.key}">${icon('sound',17)}</button>`:''}
     </div></div>`;
  };
- const next=collection[(collection.indexOf(item)+1)%collection.length];
+ const pool=[...collection.slice(collection.indexOf(item)+1),...collection.slice(0,collection.indexOf(item))];
+ const unread=pool.filter(i=>!progress[i.id]?.done);
+ const next=unread.find(i=>i.country===item.country)||unread.find(i=>levelOf(i)===levelOf(item))||unread[0]||pool[0]||item;
  book.innerHTML=`<header class="article-head">
- <div class="crumb"><a href="#home">${icon("left",16)} 旅行书架</a><span>${safe(item.country)} · ${safe(city(item))}</span><span>${safe(levelOf(item))} · ${item.minutes} 分钟</span></div>
+ <button class="article-view" data-zoom aria-label="放大查看${safe(city(item))}配图">${picture(item.cover,city(item),true)}${icon('closeup',18)}</button>
+ <div class="crumb"><a href="${mapMode?'#map':'#home'}">${icon("left",16)} ${mapMode?'旅行地图':'旅行书架'}</a><span>${safe(item.country)} · ${safe(city(item))}</span><span>${safe(levelOf(item))} · ${item.minutes} 分钟</span></div>
  ${articleTitle(item)}<p class="intro">${safe(item.intro)}</p>
  <details class="source"><summary>阅读背景与出处</summary><div>
  <p>${item.sourceLabel} · <a href="${safe(item.source)}" target="_blank" rel="noopener">英文原文 ↗</a></p>
@@ -369,11 +422,13 @@ function renderEdition(item,targetKey,quick) {
  <nav class="pagination" aria-label="章节翻页"><button id="read-prev" class="border">${icon('left',16)} 上一节</button>
  <span id="read-position" role="status"></span><button class="primary" id="read-next">下一节 ${icon("right",16)}</button>
  <button class="primary" id="read-done"></button></nav>
- <a class="next-story" href="${pathOf(next)}">${picture(next.cover)}<span><small>下一篇 · ${safe(next.country)} · ${next.minutes} 分钟</small><b>${safe(next.title)}</b></span>${icon('right')}</a>
+ <a class="next-story" href="${pathOf(next)}"><div class="next-photo">${picture(next.cover)}</div><span><small>${item.country===next.country?'继续读'+safe(next.country):'下一站 · '+safe(next.country)} · ${next.minutes} 分钟</small><b>${safe(next.title)}</b></span>${icon('right')}</a>
  </div>${sidebar(item)}</div>`;
  const pages=[...book.querySelectorAll("[data-section]")],picker=byId('read-section'),full=byId("show-full"),last=pages.length-1;
  const existing=progress[item.id];
- const target=blocks.find(b=>b.key&&b.key===targetKey);
+ const lastPlace=saved.places?.[item.id];
+ const resume=!targetKey&&!existing?.done&&existing&&lastPlace?.page===existing.page&&lastPlace.page>=0;
+ const target=blocks.find(b=>b.key&&b.key===(targetKey||(resume?lastPlace.key:'')));
  let page=target?Math.floor(target.index/sectionSize):targetKey==='start'||existing?.done?0:Math.min(last,Math.max(0,existing?.page||0));
  let active=null;
  function showContext(block){
@@ -398,7 +453,15 @@ function renderEdition(item,targetKey,quick) {
  book.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copy(group(b.dataset.copy).text));
  book.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>readAloud(b,group(b.dataset.say).text));
  book.querySelectorAll('.piece').forEach(p=>p.addEventListener('click',()=>showContext(group(p.dataset.id))));
+ let lastRecorded=null;
+ function rememberBlock(k){
+   if(!k||k===lastRecorded||progress[item.id]?.done)return;
+   const b=group(k);if(!b||Math.floor(b.index/sectionSize)!==page)return;
+   lastRecorded=k;
+   (saved.places??={})[item.id]={page,key:k};flush();
+ }
  function save(done=false){
+   if(done&&saved.places)delete saved.places[item.id];
    progress[item.id]={page,done}; if(syncProgress)syncProgress(item.id,{page,done});else saveLocal(storageKey,guestProgress);
    (saved.read??={})[item.id]=Date.now();flush();
  }
@@ -410,21 +473,23 @@ function renderEdition(item,targetKey,quick) {
   byId('read-next').hidden=full.checked||page===last;
   byId('read-position').textContent=full.checked?'全文':`第 ${page+1} / ${pages.length} 节`;
   const done=byId('read-done');done.hidden=!full.checked&&page!==last;
+  byId('reader').querySelector('.next-story').hidden=done.hidden;
   done.innerHTML=icon('check',17)+(progress[item.id]?.done?'已读完':'标记读完');
-  done.disabled=!!progress[item.id]?.done;
+  done.title=progress[item.id]?.done?'取消已读，移回在读':'标记读完';
+  done.setAttribute('aria-pressed',String(!!progress[item.id]?.done));
   if(move){showContext(first());pages[page].querySelector('h2').focus({preventScroll:true});pages[page].scrollIntoView({block:'start'})}
  }
  function change(next){
    if(next<0||next>last||full.checked)return;
    if(byId('reading-notes').open){byId('reading-notes-close').click();if(byId('reading-notes').open){picker.value=String(page);return}}
    if(location.hash.split('/').length>2)history.replaceState(null,'',pathOf(item));
-   stopVoice();page=next;save(!!progress[item.id]?.done);update(true);
+   dismissTerm();stopVoice();page=next;save(!!progress[item.id]?.done);update(true);
  }
  picker.onchange=()=>change(+picker.value);
  full.onchange=()=>{const cur=group(active);if(cur)page=Math.floor(cur.index/sectionSize);update();if(cur)byId("paragraph-"+cur.key).scrollIntoView({block:'start'});save(!!progress[item.id]?.done)};
  byId('read-prev').onclick=()=>change(page-1);
  byId('read-next').onclick=()=>change(page+1);
- byId('read-done').onclick=()=>{save(true);update();toast('已记入书房 · 已读')};
+ byId('read-done').onclick=()=>{const done=!progress[item.id]?.done;save(done);update();toast(done?'已记入书房 · 已读':'已移回书房 · 在读')};
  const zh=byId('all-zh');
  zh.onclick=()=>{const open=zh.getAttribute("aria-pressed")!=="true";const pos=byId('paragraph-'+active)?.getBoundingClientRect().top;
    book.querySelectorAll('.paragraph-translation').forEach(d=>d.open=open);zh.setAttribute("aria-pressed",String(open));
@@ -432,7 +497,7 @@ function renderEdition(item,targetKey,quick) {
  };
  update();showContext(target||first());
  if(!connecting&&!targetKey&&!existing?.done)save(false);
- const list=[...book.querySelectorAll('.piece')];let raf=0,saveTimer;
+ const list=[...book.querySelectorAll('.piece')];let raf=0,saveTimer,placeTimer;
  function track(){
   raf=0;if(!book.isConnected||book.hidden)return;
   const visible=list.filter(p=>!p.closest('[hidden]'));
@@ -440,6 +505,11 @@ function renderEdition(item,targetKey,quick) {
   if(current&&!byId('reading-notes').open&&!book.querySelector('.paragraph-sidebar:focus-within')){
     const visibleBlock=group(current.dataset.id);
     showContext(visibleBlock);
+    if(progress[item.id]&&!progress[item.id].done){
+     clearTimeout(placeTimer);
+     const key=current.dataset.id;
+     placeTimer=setTimeout(()=>{if(!targetKey||!location.hash.split('/')[2])rememberBlock(key)},650);
+    }
     if(full.checked&&visibleBlock&&Math.floor(visibleBlock.index/sectionSize)!==page){
      page=Math.floor(visibleBlock.index/sectionSize);
      picker.value=String(page);
@@ -453,7 +523,8 @@ function renderEdition(item,targetKey,quick) {
  }
  const onscroll=()=>{if(!raf)raf=requestAnimationFrame(track)};
  window.addEventListener('scroll',onscroll,{passive:true});onscroll();
- cleanReader=()=>{window.removeEventListener('scroll',onscroll);cancelAnimationFrame(raf);clearTimeout(saveTimer)};
+ cleanReader=()=>{window.removeEventListener('scroll',onscroll);cancelAnimationFrame(raf);clearTimeout(saveTimer);clearTimeout(placeTimer)};
+ if(resume&&target&&first()?.key===target.key&&page===0)return null;
  return target&&byId('paragraph-'+target.key);
 }
 
@@ -503,27 +574,68 @@ function readAloud(btn,txt){
   speechSynthesis.speak(line);
  };play();
 }
+let currentTerm=null;
+function dismissTerm(){
+ if(!currentTerm)return;
+ const {button,panel}=currentTerm;currentTerm=null;
+ button.setAttribute('aria-expanded','false');button.removeAttribute('aria-controls');panel.remove();
+}
+function positionTerm(){
+ if(!currentTerm)return;
+ const {button,panel}=currentTerm;
+ const r=button.getBoundingClientRect(),p=panel.getBoundingClientRect();
+ if(r.bottom<60||r.top>innerHeight){dismissTerm();return}
+ panel.style.left=Math.max(10,Math.min(innerWidth-p.width-10,r.left+(r.width-p.width)/2))+'px';
+ panel.style.top=(r.bottom+p.height+14<innerHeight?r.bottom+9:Math.max(6,r.top-p.height-10))+'px';
+}
+document.addEventListener('click',e=>{
+ if(!e.target.closest('.inline-term,.inline-note'))dismissTerm();
+ if(!e.target.closest('[data-zoom],.zoom-photo'))return;
+ const trigger=e.target.closest('[data-zoom],.zoom-photo'),pic=trigger.querySelector("img");
+ if(!pic?.naturalWidth)return;
+ const box=byId('lightbox'),full=box.querySelector('img');
+ full.src=pic.currentSrc;full.alt=pic.alt;
+ const link=trigger.closest('figure')?.querySelector('figcaption')||byId('reader').querySelector('.source div');
+ box.querySelector('figcaption').replaceChildren(link?link.cloneNode(true):document.createTextNode(pic.alt));
+ box.showModal();
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&currentTerm){currentTerm.button.focus({preventScroll:true});dismissTerm()}
+});
+window.addEventListener('scroll',positionTerm,{passive:true});window.addEventListener('resize',positionTerm);
 function bindTerms(item){
+ byId('reader').querySelectorAll('#passage figure>img').forEach(pic=>{
+   const frame=document.createElement('button');frame.className='zoom-photo';frame.setAttribute('aria-label','查看大图');
+   const pre=pic.previousElementSibling;
+   pic.before(frame);if(pre?.classList.contains('preview'))frame.append(pre);frame.append(pic);
+ });
  byId('display-open').onclick=()=>byId('display').showModal();
  byId('open-lookup-tool').onclick=()=>byId("lookup-tool").showModal();
  byId('copy-link').onclick=()=>copy(location.origin+location.pathname+pathOf(item));
  byId("reader").querySelectorAll("[data-term]").forEach(button=>{
   button.onclick=()=>{
-   const existing=button.nextElementSibling;
-   const open=existing?.classList.contains("inline-note");
-   document.querySelectorAll(".inline-note").forEach(el=>{el.previousElementSibling.setAttribute("aria-expanded","false");el.remove()});
+   const open=currentTerm?.button===button;
+   dismissTerm();
    if(open)return;
    const [,meaning,exams]=item.terms[+button.dataset.term];
-   const note=document.createElement('span');note.className='inline-note';note.lang="zh-CN";
-   note.innerHTML=`${safe(exams?.length?exams.join(" · ")+" ｜ ":"")}${safe(meaning)} ${wordMark(item.id+':'+button.dataset.term)}`;
-   button.after(note);button.setAttribute("aria-expanded","true");
+   const note=document.createElement('aside');note.className='inline-note';note.id="term-tip";
+   note.innerHTML=`<div class="twin"><strong lang="en">${safe(button.textContent)}</strong>${wordMark(item.id+':'+button.dataset.term)}</div><p>${safe(meaning)}</p><small>${safe(exams?.join(' · '))}</small>`;
+   document.body.append(note);button.setAttribute("aria-expanded","true");button.setAttribute("aria-controls",note.id);
+   currentTerm={button,panel:note};positionTerm();
+   if(button.matches(':focus-visible'))note.querySelector('button').focus({preventScroll:true});
   };
  });
 }
 let connecting=false,previous="",returnY=0;
+const shelfOffsets={};
+document.querySelector('.skip').onclick=e=>{
+ e.preventDefault();byId('main').focus({preventScroll:true});byId('main').scrollIntoView({block:'start'});
+};
 window.peaReadingProgress={
  connect(entries,save,id){
+   const sameReader=user===(id||'member')&&!byId('reader').hidden;
    user=id||"member";progress=entries;syncProgress=save;saved=get(shelfKey());
+   if(sameReader&&(byId('reading-notes').open||byId('reader').querySelector('details[open]')||byId('show-full')?.checked))return;
    connecting=true;route();connecting=false;
  },
  disconnect(){
@@ -536,15 +648,22 @@ function route(){
  if(hash==="#main")return;
  if(hash==="#read/mechelen"){location.replace("#read/malines-full");return}
  const [kind,id,key,mode]=hash.split("/");
- const item=kind==="#read"?editions.find(i=>i.id===id):kind==="#essay"?writing.find(i=>i.id===id):null;
+ const item=kind==="#read"?collection.find(i=>i.id===id):kind==="#essay"?writing.find(i=>i.id===id):null;
  const section=hash==='#study'?'study':hash==="#writing"||item?.task?'writing':'travel';
  const isHome=!item&&section==='travel';
- if(!connecting&&item&&!byId("shelf").hidden)returnY=scrollY;
+ if(!connecting&&item){
+  if(!byId("shelf").hidden)returnY=scrollY;
+  if(!byId('writing').hidden)shelfOffsets.writing=scrollY;
+  if(!byId('study').hidden)shelfOffsets.study=scrollY;
+ }
  if(!item&&!isHome)returnY=0;
  stopVoice();cleanReader();cleanReader=()=>{};
  const r=byId('reader'),notes=byId("reading-notes");
  if(r.contains(notes)){notes.close();document.body.append(notes)}
  if(byId('lookup-tool').open)byId("lookup-tool").close();
+ if(isHome)mapMode=hash==="#map";
+ if(byId('lightbox').open)byId("lightbox").close();
+ dismissTerm();
  byId("selection-lookup").hidden=true;
  for(const s of ['travel','writing','study'])byId(s+'-link').setAttribute('aria-current',s===section?'page':'false');
  byId("shelf").hidden=!isHome;
@@ -564,6 +683,10 @@ function route(){
     }
    }
    bindTerms(item);
+   const bar=r.querySelector('.reading-bar'), prior=cleanReader;
+   const updateBar=()=>bar.classList.toggle('pinned',bar.getBoundingClientRect().top<=1);
+   window.addEventListener('scroll',updateBar,{passive:true});updateBar();
+   cleanReader=()=>{prior();window.removeEventListener('scroll',updateBar)};
    if(!target)r.querySelector('h1').focus({preventScroll:true});
  }else{
    r.replaceChildren();
@@ -573,7 +696,11 @@ function route(){
  }
  document.title=`${item?.title||({writing:"Simon 写作",study:"我的书房",travel:"旅行精读"})[section]} · 豌豆尖英语`;
  if(target){target.focus({preventScroll:true});target.scrollIntoView({block:"start"})}
- else if(!connecting)window.scrollTo(0,isHome&&previous.startsWith('#read/')?returnY:0);
+ else if(!connecting&&isHome&&mapMode)byId('library').scrollIntoView({block:'start'});
+ else if(!connecting){
+  const returning=!item&&/^#(read|essay)\//.test(previous);
+  window.scrollTo(0,returning?(isHome?returnY:shelfOffsets[section]||0):0);
+ }
  previous=hash;
 }
 if("scrollRestoration" in history)history.scrollRestoration="manual";
@@ -587,9 +714,10 @@ document.addEventListener("keydown",e=>{
  }
 });
 
+let selectionClip=null;
 function updateSelectionLookup() {
   const selection = window.getSelection();
-  if (!selection || selection.isCollapsed) return;
+  if (!selection || selection.isCollapsed){if(!byId("selection-lookup").matches(':focus-within'))byId('selection-lookup').hidden=true;return}
   const paragraphFor = (node) => (node?.nodeType === 1 ? node : node?.parentElement)
     ?.closest('.prose:not([hidden]) p[lang="en"]');
   const paragraph = paragraphFor(selection.anchorNode);
@@ -597,7 +725,12 @@ function updateSelectionLookup() {
   bar.hidden = true;
   if (!paragraph || paragraph !== paragraphFor(selection.focusNode)) return;
   const query = selection.toString().trim().replace(/\s+/g, " ").replace(/^[“”"‘'.,!?;:()]+|[“”"‘’'.,!?;:()]+$/g, "");
-  if (!/[a-z]/i.test(query) || query.length > 90 || query.split(" ").length > 10) return;
+  if (!/[a-z]/i.test(query) || query.length > 1200) return;
+  const canLookup=query.length<=90&&query.split(" ").length<=10;
+  byId('lookup-dictionary').hidden=byId('lookup-background').hidden=!canLookup;
+  const text=selection.toString().trim().replace(/\s+/g," ");
+  const key=paragraph.closest('.piece')?.dataset.id||paragraph.id.replace(/^essay-/,'');
+  selectionClip={text,id:location.hash.split('/')[1],key,time:Date.now()};
   byId("lookup-text").textContent = query;
   byId("lookup-dictionary").href = "https://dictionary.cambridge.org/search/english-chinese-simplified/direct/?q=" + encodeURIComponent(query);
   byId("lookup-background").href = "https://zh.wikipedia.org/w/index.php?search=" + encodeURIComponent(query);
@@ -605,6 +738,14 @@ function updateSelectionLookup() {
 }
 
 const lookupBar = byId("selection-lookup");
+lookupBar.addEventListener('mousedown',e=>e.preventDefault());
+byId('collect').onclick=()=>{
+ if(!selectionClip||!findItem(selectionClip.id))return;
+ const clipId=paragraphKey({text:[selectionClip.id,selectionClip.key,selectionClip.text].join('|')});
+ (saved.clips??={})[clipId]=selectionClip;
+ if(flush())toast('已存入我的书房 · 摘录');
+ lookupBar.hidden=true;window.getSelection()?.removeAllRanges();selectionClip=null;
+};
 const lookupQuery = byId("lookup-query");
 byId("lookup-form").onsubmit = (event) => {
   lookupQuery.value = lookupQuery.value.trim();
@@ -626,5 +767,12 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") lookupBar.hidden = true;
 });
 byId("to-top").onclick=()=>{document.querySelector('.brand').focus();window.scrollTo(0,0)};
+function newDay(){
+ const nextDay=beijingDay();if(nextDay===issueDay)return;
+ issueDay=nextDay;collection=published();items=[...collection,...writing];slide=0;
+ if(!byId('shelf').hidden){renderDaily();renderShelf()}
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)newDay()});
+setInterval(newDay,60000);
 window.addEventListener("hashchange", route);
 route();

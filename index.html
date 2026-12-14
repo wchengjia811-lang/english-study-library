@@ -6,7 +6,8 @@
   <meta name="description" content="豌豆尖英语。读完整旅行经典，精读重点词句，或按篇查看 Simon 雅思写作范文与分析。">
   <title>豌豆尖英语 · 旅行精读与 Simon 写作</title>
   <link rel="canonical" href="https://wchengjia811-lang.github.io/english-study-library/">
-  <link rel="stylesheet" href="reading.css?v=journal14">
+  <link rel="stylesheet" href="reading.css?v=atlas1">
+  <script src="cover-previews.js?v=atlas1" defer></script>
   <script src="reading-editions.js?v=travel-images1" defer></script>
   <script src="writing-bank.js?v=1" defer></script>
   <script src="reading-translations.js?v=20261118" defer></script>
@@ -35,8 +36,11 @@
   <script src="reading-azay-le-rideau.js?v=20261213" defer></script>
   <script src="reading-clovelly.js?v=20261214" defer></script>
   <script src="journal-media.js?v=journal14" defer></script>
-  <script src="reading.js?v=journal14" defer></script>
-  <script type="module" src="reading-sync.js?v=journal14"></script>
+  <script src="atlas-land.js?v=atlas1" defer></script>
+  <script src="atlas-locations.js?v=atlas1" defer></script>
+  <script src="travel-atlas.js?v=atlas1" defer></script>
+  <script src="reading.js?v=atlas1" defer></script>
+  <script type="module" src="reading-sync.js?v=atlas1"></script>
   <link rel="icon" href="pea.svg" type="image/svg+xml">
   <meta name="theme-color" content="#fbfaf6">
   <meta property="og:title" content="豌豆尖英语 · 旅行精读">
@@ -56,33 +60,36 @@
   </div></header>
   <main id="main" tabindex="-1">
     <section id="shelf">
-      <section id="daily-read" class="feature" aria-label="每日精选"><p role="status">正在打开今日精读…</p></section>
+      <section id="daily-read" class="feature" aria-label="旅行精选" aria-roledescription="轮播"><p role="status">正在打开今日精读…</p></section>
       <div id="resume" hidden></div>
       <section id="library" aria-label="旅行书架">
         <div class="library-head"><h2>旅行书架</h2>
           <div id="filters" class="filters" aria-label="按阅读时间筛选"></div>
           <div class="shelf-settings">
+            <button class="select-wrap atlas-toggle" id="as-map" aria-pressed="false" aria-controls="atlas" data-icon="map">地图</button>
             <label class="select-wrap" data-icon="globe"><select id="country" aria-label="按国家筛选"><option value="">全部国家</option></select></label>
             <label class="select-wrap extra" data-icon="levels"><select id="level" aria-label="按难度筛选"><option value="">全部难度</option><option>入门</option><option>中阶</option><option>进阶</option></select></label>
             <div class="views"><button id="as-grid" class="icon" data-icon="grid" aria-label="网格视图" title="网格视图"></button><button id="as-list" class="icon" data-icon="list" aria-label="列表视图" title="列表视图"></button></div>
           </div>
         </div>
+        <div id="atlas" hidden></div>
         <div id="articles" class="articles"></div>
         <div class="more-row"><button id="more" class="border" data-icon="down">更多文章</button></div>
       </section>
     </section>
     <section id="writing" hidden>
-      <header class="page-head"><p class="eyebrow">IELTS WRITING</p><h1 tabindex="-1">Simon 写作</h1><p>从读懂题目到写出答案，逐段拆解范文中的思路与表达。</p></header>
+      <header class="page-head"><img class="desk" src="assets/travel/writing-desk.webp" width="1050" height="420" alt="" loading="lazy"><p class="eyebrow">IELTS WRITING</p><h1 tabindex="-1">Simon 写作</h1><p>从一张图、一个观点开始，读懂一篇好作文。</p></header>
       <div class="tools-row"><div id="tasks" class="filters"></div>
         <label class="select-wrap"><select id="type-filter" aria-label="筛选题型"></select></label>
         <label class="field" data-icon="search"><input type="search" id="essay-search" placeholder="搜索题目、范文" aria-label="搜索题目、范文"></label></div>
       <div id="writing-list"></div>
     </section>
     <section id="study" hidden>
-      <header class="page-head"><p class="eyebrow">READING JOURNAL</p><h1 tabindex="-1">我的书房</h1>
+      <header class="page-head"><img class="desk" src="assets/travel/study-desk.webp" width="1050" height="420" alt="" loading="lazy"><p class="eyebrow">READING JOURNAL</p><h1 tabindex="-1">我的书房</h1>
         <button id="review-button" type="button" class="primary" data-icon="notes">笔记回顾</button>
         <p id="summary"></p></header>
       <div id="study-tabs" class="filters"></div><div id="study-list"></div>
+      <p class="study-info">收藏与摘录保存在当前浏览器。登录后，账号笔记和阅读章节可以跨设备同步。</p>
     </section>
     <article id="reader" hidden></article>
     <noscript>请启用 JavaScript 以打开文章和范文。</noscript>
@@ -155,10 +162,12 @@
   </dialog>
   <aside id="selection-lookup" class="selection-lookup" aria-label="选中文字查询" hidden>
     <strong id="lookup-text" lang="en"></strong>
+    <button id="collect" data-icon="bookmark" type="button">摘录</button>
     <a id="lookup-dictionary" target="_blank" rel="noopener noreferrer">查词</a>
     <a id="lookup-background" target="_blank" rel="noopener noreferrer">看背景</a>
     <button id="lookup-close" type="button" aria-label="关闭查词栏">×</button>
   </aside>
+  <dialog id="lightbox" aria-label="查看大图"><button class="icon" data-close data-icon="x" aria-label="关闭大图"></button><figure><img alt=""><figcaption></figcaption></figure></dialog>
   <footer><span>豌豆尖英语 <span class="footer-en">PEA ENGLISH</span></span><span>个人学习使用 · 非雅思官方站点 · <button id="to-top" type="button">回到顶部 ↑</button></span></footer>
 </body>
 </html>

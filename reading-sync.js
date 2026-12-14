@@ -21,6 +21,7 @@ const reviewSearch = byId("notes-review-search");
 const reviewStatus = byId("notes-review-status");
 const reviewList = byId("notes-review-list");
 let reviewEntries = [];
+let skippedNotes = 0;
 let reviewRequest = 0;
 let currentNote = null;
 const noteDrafts = new Map();
@@ -53,6 +54,23 @@ const guestKey = "pea-guest-note-v1:";
 const scopeText = () => accountId ? "账号笔记" : "游客笔记仅保存在本机当前浏览器，登录后不会自动上传。";
 const draftKey = (userId, articleId) => (userId || "guest") + "/" + articleId;
 
+// Bound account and database requests, including poor networks that never
+// report a disconnect. Keep any cancellation signal supplied by the SDK.
+async function cloudFetch(input, init = {}) {
+  const signal = init.signal || input.signal;
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  if (signal?.aborted) abort();
+  else signal?.addEventListener("abort", abort, { once: true });
+  const timer = setTimeout(abort, 15000);
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", abort);
+  }
+}
+
 function readGuest(articleId) {
   const raw = localStorage.getItem(guestKey + articleId);
   if (raw === null) return null;
@@ -67,8 +85,13 @@ function guestEntries() {
     const key = localStorage.key(i);
     if (!key?.startsWith(guestKey)) continue;
     const article_id = key.slice(guestKey.length);
-    const record = readGuest(article_id);
-    if (record) entries.push({ article_id, ...record });
+    try {
+      const record = readGuest(article_id);
+      if (record) entries.push({ ...record, article_id });
+    } catch {
+      // Leave a damaged record untouched and keep the others accessible.
+      skippedNotes++;
+    }
   }
   return entries;
 }
@@ -85,7 +108,7 @@ async function writeNote({ userId, articleId, version }, content) {
         localStorage.removeItem(key);
         return { version: null };
       }
-      const next = { content, version: crypto.randomUUID() };
+      const next = { content, version: crypto.getRandomValues(new Uint32Array(4)).join("-") };
       localStorage.setItem(key, JSON.stringify(next));
       return next;
     };
@@ -108,6 +131,7 @@ async function useSession(session) {
   const userId = session?.user.id || null;
   if (userId === accountId) return;
   const version = ++sessionVersion;
+  pending = Promise.resolve();
   accountId = userId;
   notes.close();
   currentNote = null;
@@ -160,6 +184,7 @@ async function useSession(session) {
 
 function clearReview() {
   reviewRequest += 1;
+  skippedNotes = 0;
   reviewEntries = [];
   reviewList.replaceChildren();
   reviewSearch.value = "";
@@ -172,7 +197,8 @@ function renderReview() {
   reviewList.replaceChildren();
   const result = matching.length ? "找到 " + matching.length + " 条笔记。"
     : query ? "没有符合条件的笔记。" : "你还没有保存笔记。";
-  reviewStatus.textContent = scopeText() + "　" + result;
+  const warning = skippedNotes ? " 另有 " + skippedNotes + " 条本机笔记无法读取，原记录已保留。" : "";
+  reviewStatus.textContent = scopeText() + "　" + result + warning;
   for (const entry of matching) {
     const { title, content, href } = entry;
     const row = document.createElement("li");
@@ -289,7 +315,7 @@ function closeNotes(event) {
   if (currentNote && notesText.value !== currentNote.content && !window.confirm("笔记还没保存，确定放弃这次编辑吗？")) {
     return false;
   }
-  if (currentNote) noteDrafts.delete(currentNote.draftKey);
+  if (currentNote && !notesText.disabled) noteDrafts.delete(currentNote.draftKey);
   notes.close();
   return true;
 }
@@ -329,15 +355,19 @@ document.addEventListener("click", async (event) => {
   else button.parentElement.after(notes);
   notes.show();
   try {
-    const { data, error } = note.userId
-      ? await client.from("reader_notes").select("content,version")
-        .eq("user_id", note.userId).eq("article_id", note.articleId).maybeSingle()
-      : { data: readGuest(articleId) };
-    if (!notes.open || currentNote !== note) return;
-    if (error) throw error;
+    // A draft already has its original revision. Let readers recover it even
+    // when offline. Saving still checks that revision against current storage.
     const draft = noteDrafts.get(note.draftKey);
     if (draft) Object.assign(note, { content: draft.original, version: draft.version });
-    else if (data) Object.assign(note, data);
+    else {
+      const { data, error } = note.userId
+        ? await client.from("reader_notes").select("content,version")
+          .eq("user_id", note.userId).eq("article_id", note.articleId).maybeSingle()
+        : { data: readGuest(articleId) };
+      if (!notes.open || currentNote !== note) return;
+      if (error) throw error;
+      if (data) Object.assign(note, data);
+    }
     notesText.value = draft?.text ?? note.content;
     notesText.disabled = notesSave.disabled = false;
     removeNote.hidden = !note.content.trim();
@@ -413,7 +443,9 @@ login.onsubmit = async (event) => {
       ? await client.auth.signUp({ ...credentials, options: { emailRedirectTo: siteUrl } })
       : await client.auth.signInWithPassword(credentials);
     if (result.error) {
-      status.textContent = signup ? "注册未完成。请检查邮箱后再试。" : "登录失败，请检查邮箱、密码和邮箱验证状态。";
+      const offline = result.error.status === 0 || result.error.name === "AuthRetryableFetchError";
+      status.textContent = offline ? "无法连接账号服务，请检查网络后重试。"
+        : signup ? "注册未完成。请检查邮箱后再试。" : "登录失败，请检查邮箱、密码和邮箱验证状态。";
     } else if (!result.data.session) {
       login.reset();
       status.textContent = "请查看验证邮件，确认邮箱后返回登录。";
@@ -484,15 +516,24 @@ reset.onsubmit = async (event) => {
 };
 
 logout.onclick = async () => {
+  const version = sessionVersion;
   logout.disabled = true;
+  let timer;
   try {
-    await pending;
+    const flushed = await Promise.race([
+      pending.then(() => true),
+      new Promise(resolve => { timer = setTimeout(() => resolve(false), 2500); })
+    ]);
+    if (version !== sessionVersion) return;
+    if (!flushed && !window.confirm("阅读进度仍在同步，最后的阅读位置可能未保存。继续退出吗？")) return;
     const { error } = await client.auth.signOut({ scope: "local" });
+    if (version !== sessionVersion) return;
     if (error) throw error;
     await useSession(null);
   } catch {
-    status.textContent = "退出失败，请稍后再试。";
+    if (version === sessionVersion) status.textContent = "退出失败，请检查网络后重试。";
   } finally {
+    clearTimeout(timer);
     logout.disabled = false;
   }
 };
@@ -530,7 +571,7 @@ async function loadAccountService() {
   try {
     const { createClient } = await import(id === 1 ? cloudModule : cloudModule + "?retry=" + id);
     if (id !== attempt) return;
-    client = makeClient(createClient);
+    client = makeClient((url, key) => createClient(url, key, { global: { fetch: cloudFetch } }));
     listenForSessions();
     retry.hidden = true;
     for (const button of login.querySelectorAll("button")) button.disabled = false;
