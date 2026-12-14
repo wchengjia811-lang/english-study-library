@@ -22,6 +22,34 @@
   <script src="narrator.js?v=1" defer></script>
   <script src="reading.js?v=listen1" defer></script>
   <script type="module" src="reading-sync.js?v=listen1"></script>
+  <script type="module">
+    // A dropped module request should not leave the account button unresponsive.
+    const button = document.getElementById('open-reading-account');
+    if (!button.onclick) {
+      let connecting = false, requested = false, attempt = 0;
+      const label = button.querySelector('.account-name');
+      async function reconnect() {
+        if (connecting) return;
+        connecting = true;
+        label.textContent = '连接中…';
+        try {
+          await import('./reading-sync.js?v=listen1&retry=' + (++attempt));
+          if (label.textContent === '连接中…') label.textContent = '登录';
+          button.removeEventListener('click', open);
+          if (requested && !document.getElementById('reading-account').open) button.click();
+        } catch {
+          label.textContent = '重试登录';
+          if (requested) window.toast?.('账号连接中断。网络恢复后请点“重试登录”。');
+          requested = false;
+        } finally {
+          connecting = false;
+        }
+      }
+      function open() { requested = true; reconnect(); }
+      button.addEventListener('click', open);
+      reconnect();
+    }
+  </script>
   <link rel="icon" href="pea.svg" type="image/svg+xml">
   <meta name="theme-color" content="#fbfaf6">
   <meta property="og:type" content="website">
