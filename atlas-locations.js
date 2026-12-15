@@ -1,4 +1,4 @@
-// Wikidata 公开坐标（P625），2026-12-14 按城镇与国家核对。
+// Wikidata 公开坐标（P625），2026-12-15 按城镇与国家核对。
 // 字段说明 https://www.wikidata.org/wiki/Property:P625
 // 数据以 CC0 1.0 发布，见 https://www.wikidata.org/wiki/Wikidata:Licensing
 // 数值为 [经度, 纬度]，单位为度。双城游记用首站 Valbonne 标记。
@@ -38,4 +38,5 @@ window.peaLocations = {
   'sighisoara-citadel': [24.791, 46.217], // Sighișoara · Q193001
   'azay-le-rideau': [0.466, 47.261], // Azay-le-Rideau · Q243032
   'clovelly-sea': [-4.399, 50.998], // Clovelly · Q673523
+  'nikko-cedars': [139.698, 36.720], // Nikkō-shi · Q235753 · https://www.wikidata.org/wiki/Q235753#P625
 };
