@@ -11,12 +11,12 @@ function renderAudio(chunk,job){
  const key=JSON.stringify([job.name,job.speed,chunk.text]);
  if(recentSpeech.has(key))return Promise.resolve(recentSpeech.get(key));
  if(!engine){
-  engine=new Worker('voice-worker.js?v=1',{type:'module'});
+  engine=new Worker('voice-worker.js?v=2',{type:'module'});
   engine.onerror=e=>{console.warn('Voice worker:',e.message);resetEngine()};
   engine.onmessage=({data})=>{
    const request=pendingAudio.get(data.id);if(!request)return;
-   if(data.retry){request.renew();if(request.job===voice)byId("audio-info").textContent="下载中断，正在重试…";return}
-   if(data.ready||Number.isFinite(data.progress)){request.renew();if(request.job===voice&&voice.waiting&&!voice.paused)byId('audio-info').textContent=data.ready?'正在合成语音…':'正在加载自然语音 · '+data.progress+'%';return}
+   if(data.retry){request.renew();if(request.job===voice&&voice.waiting&&!voice.system&&!voice.paused)byId("audio-info").textContent="下载中断，正在重试…";return}
+   if(data.ready||Number.isFinite(data.megabytes)){request.renew();if(request.job===voice&&voice.waiting&&!voice.paused)byId('audio-info').textContent=data.ready?'正在合成语音…':'自然语音已下载 '+data.megabytes+' MB';return}
    pendingAudio.delete(data.id);request.finish(data);
   };
  }
@@ -36,6 +36,10 @@ function renderAudio(chunk,job){
   engine.postMessage({id,text:chunk.text,voice:job.name,speed:job.speed});
  });
 }
+function dismissQuickVoice(job){
+ clearTimeout(job.quickTimer);
+ if(job.quickButton){job.quickButton.hidden=true;job.quickButton.onclick=null;job.quickButton=null}
+}
 function stopVoice(){
  if(preview){preview.pause();preview=null}
  const old=voice;if(!old)return;voice=null;
@@ -44,7 +48,7 @@ function stopVoice(){
   engine.postMessage({cancel:sequence});
   for(const [id,q] of pendingAudio){if(q.job===old){pendingAudio.delete(id);q.fail()}}
  }
- clearTimeout(old.repeatTimer);
+ clearTimeout(old.repeatTimer);dismissQuickVoice(old);
  window.CSS?.highlights?.delete('spoken');
  if(byId('phrase-buttons'))byId('phrase-buttons').hidden=true;
  old.unpause?.();
@@ -79,7 +83,7 @@ function setupPlayer(item){
  <button id="loop-phrase" aria-pressed="false" title="反复朗读当前片段"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12V9a4 4 0 0 1 4-4h12m-4-4 4 4-4 4M20 12v3a4 4 0 0 1-4 4H4m4-4-4 4 4 4"/></svg><span>复读</span></button>
  <button id="next-phrase" title="下一片段" aria-label="下一片段">${icon('right',15)}</button></div>
  <button id="end-play" aria-label="停止并关闭">${icon('x',16)}</button>
- <small role="status" id="audio-info">首次使用自然语音需下载约 92 MB 模型及语音组件，随后在本机合成。</small></div>`);
+ <small role="status" id="audio-info">首次使用自然语音需下载约 92 MB 模型及语音组件，随后在本机合成。</small><button type="button" data-instant-voice hidden>先听系统语音</button></div>`);
  loadPhraseControls();
  listen.onclick=()=>{if(voice||!byId('listen-panel').hidden){stopVoice();byId('listen-panel').hidden=true;listen.setAttribute('aria-expanded','false')}else openPlayer()};
  byId('end-play').onclick=()=>listen.click();
@@ -99,6 +103,7 @@ function setupPlayer(item){
  const start=()=>{
    if(voice){
     const j=voice;j.paused=!j.paused;
+    if(j.quickButton)j.quickButton.hidden=j.paused;
     if(j.system){if(j.paused)speechSynthesis.pause();else speechSynthesis.resume()}
     else if(context){if(j.paused)context.suspend();else context.resume()}
     if(!j.paused)j.unpause?.();
@@ -169,6 +174,7 @@ async function playRows(rows,btn,all,position=0,paused=false,loop=false){
  }
  const error=()=>{if(j===voice){stopVoice();toast('朗读暂不可用，请在听读中换一种声音再试。')}};
  const advance=(c)=>{
+   if(j.waiting)dismissQuickVoice(j);
    j.row=c.row;j.position=position+index-1;j.waiting=false;
    const el=rows[j.row].el;
    if(el&&!el.classList.contains('speaking')){
@@ -176,7 +182,7 @@ async function playRows(rows,btn,all,position=0,paused=false,loop=false){
     if(all||el.getBoundingClientRect().top<170)el.scrollIntoView({block:'start'});
    }
    pointToSpeech(el,c);updatePhraseControls(j);
-   info.textContent=(j.fallback?'自然语音加载失败，已用系统语音 · ':'')+(all?'第 '+(j.row+1)+' / '+rows.length+' 段':'正在朗读选段');
+   info.textContent=(j.temporary?'本次使用系统语音 · ':j.fallback?'自然语音加载失败，已用系统语音 · ':'')+(all?'第 '+(j.row+1)+' / '+rows.length+' 段':'正在朗读选段');
  };
  let index=0;
  function native(){
@@ -186,7 +192,7 @@ async function playRows(rows,btn,all,position=0,paused=false,loop=false){
    if(!window.speechSynthesis)return error();
    const c=chunks[index++];advance(c);
    const u=new SpeechSynthesisUtterance(c.text);u.lang=name.startsWith('a')?'en-US':'en-GB';u.rate=j.speed;
-   const options=speechSynthesis.getVoices().filter(v=>v.lang.startsWith('en'));
+   const options=englishVoices();
    const score=v=>Number(/natural|premium|neural|enhanced/i.test(v.name))*3+Number(v.lang===u.lang);
    if(options.length)u.voice=options.sort((a,b)=>score(b)-score(a))[0];
    u.onend=()=>{
@@ -195,14 +201,32 @@ async function playRows(rows,btn,all,position=0,paused=false,loop=false){
     j.repeatTimer=setTimeout(()=>{if(j.loop)index--;native()},700);
    };u.onerror=error;speechSynthesis.speak(u);
  }
+ function englishVoices(){
+   try{return window.speechSynthesis?.getVoices().filter(v=>/^en(?:[-_]|$)/i.test(v.lang))||[]}catch{return []}
+ }
+ // An explicit shortcut for the current playback only. Keep the preferred speaker.
+ function offerQuickVoice(){
+   if(voice!==j||!j.waiting||j.system)return;
+   if(!englishVoices().length){j.quickTimer=setTimeout(offerQuickVoice,2000);return}
+   const button=j.quickButton=(btn.closest('#cadence')||byId('listen-panel')).querySelector('[data-instant-voice]');
+   if(!button)return;
+   button.hidden=j.paused;
+   button.onclick=()=>{
+     if(j!==voice||j.paused||!j.waiting)return;
+     j.temporary=true;j.system=true;
+     if(document.activeElement===button)(btn.id==='cd-play'?btn:byId('play-all')).focus({preventScroll:true});
+     native();
+   };
+ }
  if(j.system)return native();
  try{
   context??=new AudioContext();await context.resume();if(j!==voice)return;
   info.textContent='准备自然语音，首次加载约 92 MB，可切换系统语音。';
   let next=renderAudio(chunks[0],j);
+  j.quickTimer=setTimeout(offerQuickVoice,4500);
   while(index<chunks.length&&voice===j){
    if(index>0&&j===voice&&!j.paused){j.waiting=true;info.textContent='正在衔接下一句…'}
-   const data=await next;if(voice!==j)return;
+   const data=await next;if(voice!==j||j.temporary)return;
    if(data.error)throw Error(data.reason||'Voice engine did not respond');
    const at=index;advance(chunks[index++]);
    if(index<chunks.length)next=renderAudio(chunks[index],j);

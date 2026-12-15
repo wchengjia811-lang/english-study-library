@@ -89,6 +89,7 @@
     <button id="cd-repeat" title="从头重听 (R)">${replay}重听</button>
    </div>
    <div class="cd-state" role="status"></div>
+   <button type="button" data-instant-voice hidden>先听系统语音</button>
    <div class="cd-keys" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd> 切句　<kbd>空格</kbd> 播放或暂停　<kbd>R</kbd> 重听</div>`;
    document.body.append(d);
    const el=key=>d.querySelector('#cd-'+key);
@@ -102,7 +103,7 @@
     const label=playing?'暂停':job?'继续播放':'播放本句';
     btn.innerHTML=playing?pause:play;btn.title=label+' (空格)';btn.setAttribute('aria-label',label);
     d.classList.toggle('cd-playing',playing&&!job.waiting);
-    if(job)status.textContent=job.paused?'已暂停':job.waiting||job.fallback?info.textContent:'正在朗读';
+    if(job)status.textContent=job.paused?'已暂停':job.waiting||job.fallback||job.temporary?info.textContent:'正在朗读';
     else if(played)status.textContent='听完了，试着自己读一遍。';
     else status.textContent=speaker.value==='system'?'使用本机英语语音。':'首次使用自然语音需加载约 92 MB，也可选择系统语音。';
    }
@@ -192,7 +193,7 @@
     if(e.ctrlKey||e.altKey||e.metaKey||e.isComposing||e.target.tagName==='SELECT')return;
     if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
      e.preventDefault();jump(at+(e.key==='ArrowRight'?1:-1));btn.focus({preventScroll:true});
-    }else if(e.code==='Space'){
+    }else if(e.code==='Space'&&!e.target.matches('[data-instant-voice]')){
      e.preventDefault();if(!e.repeat)toggle();
     }else if(e.key.toLowerCase()==='r'){
      e.preventDefault();if(!e.repeat)speak();

@@ -1404,6 +1404,13 @@ html:has(#cadence[open]){overflow:hidden}
  .cd-playing #cd-reveal i:nth-child(3n){animation-delay:-.7s}
  @keyframes cd-pulse{to{transform:scaleY(.34)}}
 }
+#cadence button[data-instant-voice],#listen-panel button[data-instant-voice]{
+ align-self:center;order:0;font-size:13px;min-height:34px;color:var(--blue);
+ border:1px solid var(--line);border-radius:18px;background:var(--surface);padding-inline:13px;white-space:nowrap
+}
+#cadence button[data-instant-voice]{margin-top:6px}
+#listen-panel button[data-instant-voice]{order:7}
+#cadence button[data-instant-voice]:hover,#listen-panel button[data-instant-voice]:hover{color:var(--surface);background:var(--blue)}
 
 /* ribbon.css */
 /* Keep the narrow reading bar clear. The same control moves to the section heading. */
