@@ -1,0 +1,44 @@
+
+/* The editor and the original response share a single reading column on narrow screens. */
+.writing-practice{margin-top:28px;scroll-margin-top:100px;container-type:inline-size}
+.wp-draft{background:var(--mist);border-radius:12px;color:var(--blue)}
+.wp-draft>summary,.wp-title,.wp-row,.wp-time{display:flex;align-items:center;gap:8px}
+.wp-draft>summary{padding:14px 17px;list-style:none;line-height:1.6;min-height:52px;cursor:pointer;user-select:none;border-radius:inherit}
+.wp-draft>summary::-webkit-details-marker{display:none}
+.wp-title{font:600 15px/1.5 var(--sans)}
+.wp-title strong{font-weight:600}
+.wp-hint{margin-left:auto;font-size:13px;color:var(--body);font-variant-numeric:tabular-nums}
+.wp-draft[open]>summary>svg{transform:rotate(180deg)}
+.wp-inner{margin:0 2px 2px;color:var(--ink);background:var(--surface);border-radius:0 0 10px 10px;padding:9px 16px 14px}
+.wp-draft[open]{display:flow-root}
+.wp-row{justify-content:space-between;flex-wrap:wrap}
+.wp-row label{font-weight:600;font-size:14px}
+.wp-time{gap:4px}
+.wp-inner button{min-height:38px;font-size:13px;gap:6px;color:var(--body)}
+.wp-time button b{font-variant-numeric:tabular-nums;font-weight:600;color:var(--blue)}
+.wp-time .wp-reset{width:30px}
+.wp-inner textarea{display:block;width:100%;height:clamp(184px,35vh,420px);resize:vertical;padding:12px 0;border:0;border-radius:0;border-block:1px solid var(--line);background:transparent;font:var(--reading-size)/1.65 var(--prose-font);scroll-margin-block:140px;overflow-wrap:anywhere}
+.wp-inner textarea:focus-visible{outline:none;border-color:var(--blue);box-shadow:inset 0 -1px 0 var(--blue)}
+.wp-inner textarea::placeholder{color:var(--muted);font:15px/1.65 var(--sans)}
+.wp-meta{font-size:12px;color:var(--muted);padding:7px 0 13px;line-height:1.6}
+.wp-meta output{font-variant-numeric:tabular-nums}
+.wp-met{font-weight:600;color:var(--blue)}
+.wp-inner .wp-compare{color:var(--blue);background:var(--mist);padding:0 13px;border-radius:20px}
+.wp-compare:not(:disabled):hover,.wp-draft>summary:hover{color:var(--darkblue);background:color-mix(in srgb,var(--blue) 7%,var(--mist))}
+#wp-answer>p{margin-bottom:18px}
+#wp-answer{min-width:0;display:flow-root}
+@container (min-width:688px){
+ .wp-side .wp-draft{width:46%;float:left;position:sticky;top:90px;max-height:calc(100dvh - 114px);overflow-y:auto}
+ .wp-side #wp-answer{margin-left:50%}
+ .wp-side #wp-answer>h2:first-child{margin-top:9px;font-size:19px}
+ .wp-side .wp-inner textarea{height:clamp(116px,46vh,620px)}
+}
+@container (max-width:420px){
+ .wp-draft>summary{padding:12px;gap:6px}
+ .wp-title{gap:6px;font-size:14px}
+ .wp-hint{font-size:12px}
+ .wp-inner{padding:6px 12px 12px}
+ .wp-inner button{min-height:40px}
+ .wp-time button{gap:4px}
+}
+@media print{.wp-draft{display:none!important}.wp-side #wp-answer{margin:0}}

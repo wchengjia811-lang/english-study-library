@@ -30,6 +30,17 @@ const titles=window.peaWriting.map(({id,title})=>({id,title}));
 const catalog='window.peaEditions='+JSON.stringify(index)+';\nwindow.peaTranslations={};window.peaReadingGuide={};window.peaReadingHighlights={};window.peaWriting=[];window.peaEssayTitles='+JSON.stringify(titles)+';\nwindow.peaSearchVersion="'+digest(raw)+'";window.peaEssaysVersion="'+writing+'";\n';
 fs.writeFileSync('catalog.js',catalog);
 let html=fs.readFileSync('index.html','utf8').replace(/catalog\.js\?v=[\w-]+/,'catalog.js?v='+digest(catalog));
+// These links are available even when the JS catalog or reader cannot load.
+require('./journal-media.js');
+const escapeHTML=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const byDate=index.slice().sort((a,b)=>b.publishedOn.localeCompare(a.publishedOn));
+const links=byDate.map(i=>'<a href="articles/'+i.id+'.html"><b>'+escapeHTML(i.title)+'</b><span>'+escapeHTML(i.country)+' · '+i.minutes+' 分钟</span></a>').join('\n');
+const plain='<section class="plain-shelf"><h2>旅行精读</h2><p>精读工具还没打开？可以直接读中英对照版。</p><div>'+links+'</div></section>';
+const first=byDate[0].cover;
+const picture=window.peaLocalImages[first]?'assets/travel/'+window.peaLocalImages[first]:first;
+if(!/^assets\/travel\/[\w.-]+$/i.test(picture))throw Error('Missing social cover');
+html=html.replace(/<!-- plain:start -->[\s\S]*?<!-- plain:end -->/,()=>'<!-- plain:start -->'+plain+'<!-- plain:end -->')
+ .replace(/(<meta property="og:image" content="[^"]+\/english-study-library\/)[^"]+/,(_,prefix)=>prefix+picture);
 fs.writeFileSync('index.html',html);
 console.log(index.length,'articles;',Buffer.byteLength(catalog),'catalog bytes;',Buffer.byteLength(raw),'search bytes');
 require('node:child_process').execFileSync(process.execPath,['build-stories.cjs'],{stdio:'inherit'});

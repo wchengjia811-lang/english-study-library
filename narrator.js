@@ -1,11 +1,15 @@
 let voice=null,engine,context,sequence=0,preview;
 const pendingAudio=new Map();
+// Only keep a few recent clips in memory, to make repeating a passage immediate.
+const recentSpeech=new Map();
 function resetEngine(){
  engine?.terminate();engine=null;
  for(const pending of pendingAudio.values())pending.fail();
  pendingAudio.clear();
 }
 function renderAudio(chunk,job){
+ const key=JSON.stringify([job.name,job.speed,chunk.text]);
+ if(recentSpeech.has(key))return Promise.resolve(recentSpeech.get(key));
  if(!engine){
   engine=new Worker('voice-worker.js?v=1',{type:'module'});
   engine.onerror=e=>{console.warn('Voice worker:',e.message);resetEngine()};
@@ -20,7 +24,14 @@ function renderAudio(chunk,job){
   const id=++sequence;let timer;
   const renew=()=>{clearTimeout(timer);timer=setTimeout(()=>{console.warn('Natural speech stalled');resetEngine()},240000)};
   renew();
-  const finish=value=>{clearTimeout(timer);resolve(value)};
+  const finish=value=>{
+   clearTimeout(timer);
+   if(value.samples){
+    if(recentSpeech.size>=6)recentSpeech.delete(recentSpeech.keys().next().value);
+    recentSpeech.set(key,value);
+   }
+   resolve(value)
+  };
   pendingAudio.set(id,{job,renew,finish,fail:()=>finish({error:true})});
   engine.postMessage({id,text:chunk.text,voice:job.name,speed:job.speed});
  });
@@ -33,6 +44,9 @@ function stopVoice(){
   engine.postMessage({cancel:sequence});
   for(const [id,q] of pendingAudio){if(q.job===old){pendingAudio.delete(id);q.fail()}}
  }
+ clearTimeout(old.repeatTimer);
+ window.CSS?.highlights?.delete('spoken');
+ if(byId('phrase-buttons'))byId('phrase-buttons').hidden=true;
  old.unpause?.();
  if(old.node){old.node.onended=null;old.node.stop();old.release?.()}
  old.btn?.removeAttribute('aria-pressed');
@@ -60,8 +74,13 @@ function setupPlayer(item){
  <button type="button" id="try-voice" title="先试听一句，不加载模型">试听</button>
  <select aria-label="朗读速度" id="pace"><option value="0.8">0.8×</option><option value="1">1.0×</option><option value="1.2">1.2×</option></select>
  <button id="play-all" class="primary">${item.task?'朗读范文':'全文朗读'}</button>
+ <div id="phrase-buttons" hidden role="group" aria-label="跟读片段">
+ <button id="back-phrase" title="上一片段" aria-label="上一片段">${icon('left',15)}</button>
+ <button id="loop-phrase" aria-pressed="false" title="反复朗读当前片段"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12V9a4 4 0 0 1 4-4h12m-4-4 4 4-4 4M20 12v3a4 4 0 0 1-4 4H4m4-4-4 4 4 4"/></svg><span>复读</span></button>
+ <button id="next-phrase" title="下一片段" aria-label="下一片段">${icon('right',15)}</button></div>
  <button id="end-play" aria-label="停止并关闭">${icon('x',16)}</button>
  <small role="status" id="audio-info">首次使用自然语音需下载约 92 MB 模型及语音组件，随后在本机合成。</small></div>`);
+ loadPhraseControls();
  listen.onclick=()=>{if(voice||!byId('listen-panel').hidden){stopVoice();byId('listen-panel').hidden=true;listen.setAttribute('aria-expanded','false')}else openPlayer()};
  byId('end-play').onclick=()=>listen.click();
  byId('play-all').dataset.play=byId('play-all').textContent;
@@ -85,6 +104,7 @@ function setupPlayer(item){
     if(!j.paused)j.unpause?.();
     byId('play-all').textContent=j.paused?'继续':'暂停';return
    }
+   if(item.task&&document.querySelector('.wp-draft[open]')&&byId('wp-answer')?.hidden)document.querySelector('.wp-compare').click();
    const full=byId('show-full');
    if(full&&!full.checked)full.click();
    const rows=item.task?item.paragraphs.map((text,i)=>({text,el:byId('essay-p'+i)})):item.blocks.filter(b=>b.text).map(b=>({text:b.text,el:byId('paragraph-'+paragraphKey(b))}));
@@ -94,7 +114,7 @@ function setupPlayer(item){
  for(const s of ['speaker','pace'])byId(s).onchange=()=>{
   if(preview)stopVoice();
   prefs.speaker=byId('speaker').value;prefs.pace=+byId('pace').value;remember();
-  const j=voice;if(j)playRows(j.rows,j.btn,j.all,j.position,j.paused);else{refreshTrial();byId('audio-info').textContent=prefs.speaker==='system'?'使用这台设备提供的英语语音。':'首次播放会加载约 92 MB 模型及语音组件。'}
+  const j=voice;if(j)playRows(j.rows,j.btn,j.all,j.position,j.paused,j.loop);else{refreshTrial();byId('audio-info').textContent=prefs.speaker==='system'?'使用这台设备提供的英语语音。':'首次播放会加载约 92 MB 模型及语音组件。'}
  };
 }
 function readAloud(btn,text){
@@ -124,14 +144,21 @@ function phrasedAudio(rows){
   }
   flush();
  });
+ let last=-1,end=0;
+ for(const c of chunks){
+  if(c.row!==last){end=0;last=c.row}
+  c.from=end;
+  c.to=end+=c.text.replace(/\s/g,'').length;
+ }
  return chunks;
 }
-async function playRows(rows,btn,all,position=0,paused=false){
+async function playRows(rows,btn,all,position=0,paused=false,loop=false){
  stopVoice();openPlayer();
  const name=byId('speaker').value;
  const chunks=phrasedAudio(rows).slice(position);
  if(!chunks.length)return;
- const j=voice={rows,row:chunks[0].row,position,paused,btn,all,name,speed:+byId('pace').value,system:name==='system',waiting:true};
+ const j=voice={rows,row:chunks[0].row,position,paused,loop,total:chunks.length+position,btn,all,name,speed:+byId('pace').value,system:name==='system',waiting:true};
+ updatePhraseControls(j);
  byId('try-voice').hidden=true;
  const info=byId('audio-info');btn.setAttribute('aria-pressed','true');
  byId('play-all').textContent=paused?'继续':'暂停';
@@ -148,6 +175,7 @@ async function playRows(rows,btn,all,position=0,paused=false){
     document.querySelector('.speaking')?.classList.remove('speaking');el.classList.add('speaking');
     if(all||el.getBoundingClientRect().top<170)el.scrollIntoView({block:'start'});
    }
+   pointToSpeech(el,c);updatePhraseControls(j);
    info.textContent=(j.fallback?'自然语音加载失败，已用系统语音 · ':'')+(all?'第 '+(j.row+1)+' / '+rows.length+' 段':'正在朗读选段');
  };
  let index=0;
@@ -161,7 +189,11 @@ async function playRows(rows,btn,all,position=0,paused=false){
    const options=speechSynthesis.getVoices().filter(v=>v.lang.startsWith('en'));
    const score=v=>Number(/natural|premium|neural|enhanced/i.test(v.name))*3+Number(v.lang===u.lang);
    if(options.length)u.voice=options.sort((a,b)=>score(b)-score(a))[0];
-   u.onend=native;u.onerror=error;speechSynthesis.speak(u);
+   u.onend=()=>{
+    if(j!==voice)return;
+    if(!j.loop)return native();
+    j.repeatTimer=setTimeout(()=>{if(j.loop)index--;native()},700);
+   };u.onerror=error;speechSynthesis.speak(u);
  }
  if(j.system)return native();
  try{
@@ -175,9 +207,57 @@ async function playRows(rows,btn,all,position=0,paused=false){
    const at=index;advance(chunks[index++]);
    if(index<chunks.length)next=renderAudio(chunks[index],j);
    const buffer=context.createBuffer(1,data.samples.length,data.rate);buffer.copyToChannel(data.samples,0);
+   let replay=false;
+   do{
    const node=j.node=context.createBufferSource();node.buffer=buffer;node.connect(context.destination);
-   await new Promise(resolve=>{j.release=resolve;node.onended=resolve;node.start(context.currentTime+(at>0&&chunks[at-1].row!==chunks[at].row?0.22:0))});
+   await new Promise(resolve=>{j.release=resolve;node.onended=resolve;node.start(context.currentTime+(replay?0.7:at>0&&chunks[at-1].row!==chunks[at].row?0.22:0))});
+   replay=true;
+   }while(voice===j&&j.loop)
   }
   if(voice===j)stopVoice();
  }catch(e){console.warn('Reading:',e.message);if(voice===j){j.system=true;j.fallback=true;native()}}
+}
+
+// Map a spoken phrase back onto the original text, including inline vocabulary buttons.
+function pointToSpeech(el,c){
+ if(!window.CSS?.highlights||!window.Highlight||!el)return;
+ CSS.highlights.delete('spoken');
+ const walk=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
+ let node,from,to,n=0;
+ while((node=walk.nextNode())&&!to){
+   for(let j=0;j<node.length;j++){
+    if(/\s/.test(node.data[j]))continue;
+    if(n===c.from)from=[node,j];
+    n++;
+    if(n===c.to){to=[node,j+1];break}
+   }
+ }
+ if(!from||!to)return;
+ const range=new Range();range.setStart(...from);range.setEnd(...to);
+ CSS.highlights.set('spoken',new Highlight(range));
+ const box=range.getBoundingClientRect(),top=byId('listen-panel').getBoundingClientRect().bottom+18;
+ if(box.bottom>innerHeight-32||box.top<top)window.scrollBy({top:box.top-top-18,behavior:'instant'});
+}
+function updatePhraseControls(j){
+ const group=byId('phrase-buttons');
+ group.hidden=false;
+ byId('back-phrase').disabled=j.position===0;
+ byId('next-phrase').disabled=j.position+1>=j.total;
+ const loop=byId('loop-phrase');
+ loop.setAttribute('aria-pressed',String(!!j.loop));
+ loop.querySelector('span').textContent=j.loop?'复读中':'复读';
+}
+function loadPhraseControls(){
+ const jump=delta=>{
+   const j=voice;
+   if(!j||j.position+delta<0||j.position+delta>=j.total)return;
+   playRows(j.rows,j.btn,j.all,j.position+delta,j.paused,j.loop);
+ };
+ byId('back-phrase').onclick=()=>jump(-1);
+ byId('next-phrase').onclick=()=>jump(1);
+ byId('loop-phrase').onclick=()=>{
+  if(!voice)return;
+  voice.loop=!voice.loop;
+  updatePhraseControls(voice);
+ };
 }

@@ -1,5 +1,6 @@
 // Topic connections are our practice prompts, not comments attributed to Simon.
 const links=[
+ {towns:['nikko-cedars'],id:'visitor-prices',title:'外国游客应该支付更高的门票吗？',task:'金谷家的旧居如今向游客开放。用一句英文说明，历史建筑的维护费用应当由谁分担。',sample:'A modest admission charge could help pay for the upkeep of historic homes.'},
  {towns:['hallstatt-lake-village','monteriggioni-walls','kotor-gates','conwy-river-castle','krumlov-on-foot','azay-le-rideau','sighisoara-citadel','rothenburg-medieval','visby-hanseatic'],
   id:'visitor-prices',title:'外国游客应该支付更高的门票吗？',task:'选一处文中的景点。用一句英文说明，游客该怎样分担古迹保护费用。',sample:'A modest entrance fee could help cover the cost of preserving historic buildings.'},
  {towns:['colmar-alsatian','hondarribia-border','commines-full'],id:'task2-18',title:'政府应当资助濒危语言保护吗？',task:'从一座城市的地名或路牌出发，写一句话解释保留本地语言的价值。',sample:'Keeping local names on street signs can help younger residents recognise the language of their grandparents.'},

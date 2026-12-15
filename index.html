@@ -11,6 +11,8 @@
   <link rel="canonical" href="https://wchengjia811-lang.github.io/english-study-library/">
   <link rel="stylesheet" href="reading.css?v=listen1">
   <link rel="stylesheet" href="world.css?v=dec15">
+  <link rel="stylesheet" href="folio.css?v=post1">
+  <link rel="stylesheet" href="writing-practice.css?v=post1">
   <script src="cover-previews.js?v=atlas1" defer></script>
   <!-- After adding a reading source, run node build-library.cjs and publish the updated index, catalog, books, articles, sitemap and RSS feed together. -->
   <script src="catalog.js?v=dc45374f7206" defer></script>
@@ -20,9 +22,13 @@
   <script src="atlas-locations.js?v=dec15" defer></script>
   <script src="world-land.js?v=dec15" defer></script>
   <script src="travel-atlas.js?v=dec15" defer></script>
-  <script src="study-tools.js?v=1" defer></script>
-  <script src="narrator.js?v=listen2" defer></script>
-  <script src="reading.js?v=listen2" defer></script>
+  <script src="study-tools.js?v=post1" defer></script>
+  <script src="narrator.js?v=post1" defer></script>
+  <script src="glosses.js?v=post1" defer></script>
+  <script src="word-help.js?v=post1" defer></script>
+  <script src="writing-practice.js?v=post1" defer></script>
+  <script src="folio.js?v=post1" defer></script>
+  <script src="reading.js?v=post1" defer></script>
   <script type="module" src="reading-sync.js?v=listen2"></script>
   <script type="module">
     // A dropped module request should not leave the account button unresponsive.
@@ -59,22 +65,56 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta property="og:title" content="豌豆尖英语 · 旅行精读">
   <meta property="og:description" content="跟随英文游记走进世界各地的小城。读英文原作，逐段对照中文，收藏地道表达。">
-  <meta property="og:image" content="https://wchengjia811-lang.github.io/english-study-library/assets/travel/clovelly-harbour.jpg">
+  <meta property="og:image" content="https://wchengjia811-lang.github.io/english-study-library/assets/travel/nikko.webp">
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
   <header class="masthead"><div class="nav-wrap">
-    <a class="brand" href="#home" aria-label="豌豆尖英语首页"><svg class="logo" width="40" height="40" viewBox="0 0 44 44" fill="currentColor" aria-hidden="true"><path d="M2 14Q14 14 20.5 21V39Q13 33 2 33ZM42 14Q30 14 23.5 21V39Q31 33 42 33Z"/><path d="M22.1 17C21.2 8 27 2.8 36.3 3.1C36 11.1 31 16.6 22.1 17ZM19.3 15C13 15 9.2 11.6 8 6C14 5.1 19 8.7 19.3 15Z"/></svg><span>豌豆尖英语</span></a>
-    <nav aria-label="主导航"><a id="travel-link" href="#home">旅行精读</a><a id="writing-link" href="#writing">Simon 写作</a><a id="study-link" href="#study">我的书房</a></nav>
+    <a class="brand" href="#home" aria-label="豌豆尖英语首页"><svg class="logo" width="40" height="40" viewBox="0 0 44 44" fill="currentColor" aria-hidden="true"><path d="M2 14Q14 14 20.5 21V39Q13 33 2 33ZM42 14Q30 14 23.5 21V39Q31 33 42 33Z"/><path d="M22.1 17C21.2 8 27 2.8 36.3 3.1C36 11.1 31 16.6 22.1 17ZM19.3 15C13 15 9.2 11.6 8 6C14 5.1 19 8.7 19.3 15Z"/></svg><span>豌豆尖英语<small>PEA ENGLISH</small></span></a>
+    <nav aria-label="主导航"><a id="travel-link" href="#home">旅行精读</a><a id="trips-link" href="#trips">主题路线</a><a id="writing-link" href="#writing">Simon 写作</a><a id="study-link" href="#study">我的书房</a></nav>
     <div class="actions">
-      <button id="search-open" class="icon" type="button" data-icon="search" title="搜索全站 (Ctrl / ⌘ + K)" aria-label="搜索全站"></button>
+      <button id="search-open" class="icon" type="button" data-icon="search" title="搜索全站 (Ctrl / ⌘ + K)" aria-label="搜索全站"><span>搜索</span><kbd>Ctrl K</kbd></button>
       <button id="theme" class="icon" type="button" title="切换夜间模式" aria-label="切换夜间模式"></button>
       <button id="open-reading-account" class="border" type="button" data-icon="user"><span class="account-name">登录</span></button>
     </div>
   </div></header>
   <main id="main" tabindex="-1">
     <section id="shelf">
-      <section id="daily-read" class="feature" aria-label="旅行精选" aria-roledescription="轮播"><p role="status">正在打开今日精读…</p></section>
+      <section id="daily-read" class="feature" aria-label="旅行精选" aria-roledescription="轮播"><!-- plain:start --><section class="plain-shelf"><h2>旅行精读</h2><p>精读工具还没打开？可以直接读中英对照版。</p><div><a href="articles/nikko-cedars.html"><b>日光｜在金谷家，听见安静的声音</b><span>日本 · 8 分钟</span></a>
+<a href="articles/clovelly-sea.html"><b>克洛夫利｜渔村静下来，海声更响了</b><span>英国 · 14 分钟</span></a>
+<a href="articles/azay-le-rideau.html"><b>阿宰勒里多｜一顿早饭与一座水上城堡</b><span>法国 · 10 分钟</span></a>
+<a href="articles/sighisoara-citadel.html"><b>锡吉什瓦拉｜从钟楼俯瞰特兰西瓦尼亚老城</b><span>罗马尼亚 · 3 分钟</span></a>
+<a href="articles/colmar-alsatian.html"><b>科尔马｜从双语路牌读懂阿尔萨斯</b><span>法国 · 5 分钟</span></a>
+<a href="articles/ronda-three-quarters.html"><b>龙达｜从摩尔老城走过三个街区</b><span>西班牙 · 3 分钟</span></a>
+<a href="articles/conwy-river-castle.html"><b>康威｜与城堡相伴的威尔士河岸小镇</b><span>英国 · 3 分钟</span></a>
+<a href="articles/telc-renaissance.html"><b>泰尔奇｜鱼塘守住的文艺复兴广场</b><span>捷克 · 3 分钟</span></a>
+<a href="articles/bacharach-rhine.html"><b>巴哈拉赫｜莱茵河畔的古镇与山上城堡</b><span>德国 · 3 分钟</span></a>
+<a href="articles/rye-cinque-port.html"><b>拉伊｜一座离海两英里的中世纪港镇</b><span>英国 · 2 分钟</span></a>
+<a href="articles/kotor-gates.html"><b>科托尔｜跟着城门与钟楼走进海湾老城</b><span>黑山 · 4 分钟</span></a>
+<a href="articles/visby-hanseatic.html"><b>维斯比｜波罗的海贸易留下的城墙</b><span>瑞典 · 4 分钟</span></a>
+<a href="articles/bled-island-castle.html"><b>布莱德｜翡翠湖上的小岛与山城堡</b><span>斯洛文尼亚 · 3 分钟</span></a>
+<a href="articles/hallstatt-lake-village.html"><b>哈尔施塔特｜湖畔古村与旅游热潮</b><span>奥地利 · 5 分钟</span></a>
+<a href="articles/albarracin-river.html"><b>阿尔瓦拉辛｜红砂岩山丘间的西班牙小镇</b><span>西班牙 · 3 分钟</span></a>
+<a href="articles/obidos-books-walls.html"><b>奥比杜什｜城墙里的葡萄牙文学小镇</b><span>葡萄牙 · 3 分钟</span></a>
+<a href="articles/dinant-meuse.html"><b>迪南｜从默兹河岸到萨克斯故乡</b><span>比利时 · 5 分钟</span></a>
+<a href="articles/valbonne-biot.html"><b>瓦尔博讷与比奥｜离开海岸，去法国南部小镇散步</b><span>法国 · 4 分钟</span></a>
+<a href="articles/rothenburg-medieval.html"><b>罗滕堡｜城墙里的中世纪老城</b><span>德国 · 3 分钟</span></a>
+<a href="articles/krumlov-on-foot.html"><b>捷克克鲁姆洛夫｜在石板小巷里迷路</b><span>捷克 · 3 分钟</span></a>
+<a href="articles/hondarribia-border.html"><b>洪达里比亚｜城墙内外的巴斯克边境小镇</b><span>西班牙 · 4 分钟</span></a>
+<a href="articles/nin-lagoon-history.html"><b>尼恩｜两座石桥通向潟湖古镇</b><span>克罗地亚 · 2 分钟</span></a>
+<a href="articles/monteriggioni-walls.html"><b>蒙特里焦尼｜环形城墙里的托斯卡纳小镇</b><span>意大利 · 4 分钟</span></a>
+<a href="articles/dendermonde-full.html"><b>登德尔蒙德｜钟楼、神马与河上归途</b><span>比利时 · 14 分钟</span></a>
+<a href="articles/nieuport-full.html"><b>尼乌波特｜从渔港望向北海沙丘</b><span>比利时 · 13 分钟</span></a>
+<a href="articles/louvain-full.html"><b>鲁汶｜教堂灰墙前的红屋顶</b><span>比利时 · 10 分钟</span></a>
+<a href="articles/dixmude-full.html"><b>迪克斯迈德｜素描本里的旧广场</b><span>比利时 · 12 分钟</span></a>
+<a href="articles/furnes-full.html"><b>弗尔讷｜沙丘尽头的小城与广场</b><span>比利时 · 10 分钟</span></a>
+<a href="articles/commines-full.html"><b>科米讷｜雨巷里的钟楼</b><span>法国 · 9 分钟</span></a>
+<a href="articles/alost-full.html"><b>阿尔斯特｜钟楼、印刷师与雨中的旅店</b><span>比利时 · 8 分钟</span></a>
+<a href="articles/douai-full.html"><b>杜埃｜跟着柳编巨人走过法国小城</b><span>法国 · 6 分钟</span></a>
+<a href="articles/bergues-full.html"><b>贝尔格｜旧城墙与圣维诺克双塔</b><span>法国 · 6 分钟</span></a>
+<a href="articles/malines-full.html"><b>梅赫伦｜钟楼上的佛兰德斯</b><span>比利时 · 27 分钟</span></a>
+<a href="articles/oudenaarde-full.html"><b>奥德纳尔德｜一座小城怎样写进游记</b><span>比利时 · 7 分钟</span></a>
+<a href="articles/poppi-full.html"><b>波皮｜托斯卡纳山脊上的城堡</b><span>意大利 · 23 分钟</span></a></div></section><!-- plain:end --></section>
       <div id="resume" hidden></div>
       <section id="library" aria-label="旅行书架">
         <div class="library-head"><h2>旅行书架</h2>
@@ -91,8 +131,10 @@
         <div class="more-row"><button id="more" class="border" data-icon="down">更多文章</button></div>
       </section>
     </section>
+    <section id="trips" hidden></section>
     <section id="writing" hidden>
       <header class="page-head"><img class="desk" src="assets/travel/writing-desk.webp" width="1050" height="420" alt="" loading="lazy"><p class="eyebrow">IELTS WRITING</p><h1 tabindex="-1">Simon 写作</h1><p>从一张图、一个观点开始，读懂一篇好作文。</p></header>
+      <details id="drafts" hidden></details>
       <div class="tools-row"><div id="tasks" class="filters"></div>
         <label class="select-wrap"><select id="type-filter" aria-label="筛选题型"></select></label>
         <label class="field" data-icon="search"><input type="search" id="essay-search" placeholder="搜索题目、范文" aria-label="搜索题目、范文"></label></div>
@@ -107,7 +149,7 @@
     </section>
     <article id="reader" hidden></article>
     <div id="load-state" class="empty" role="status" hidden></div>
-    <noscript>请启用 JavaScript 以打开文章和范文。</noscript>
+    <noscript>可直接阅读上方的中英对照文章。听读、笔记和范文练习需要启用 JavaScript。</noscript>
   </main>
   <dialog id="flash" aria-label="摘录复习"></dialog>
   <dialog id="finder" aria-label="搜索旅行和写作">
@@ -175,8 +217,9 @@
     <form id="lookup-form" action="https://dictionary.cambridge.org/search/english-chinese-simplified/direct/" method="get" target="_blank" rel="noopener noreferrer">
       <label for="lookup-query">单词、短语或专有名词</label>
       <input id="lookup-query" name="q" type="search" maxlength="90" required autofocus>
-      <p><button type="submit">查词</button> <button id="lookup-tool-background" type="button">看背景</button> <button id="lookup-tool-close" type="button">关闭</button></p>
+      <p><button type="submit">剑桥词典 ↗</button> <button id="lookup-tool-background" type="button">看背景</button> <button id="lookup-tool-close" type="button">关闭</button></p>
     </form>
+    <div id="local-glosses"></div>
   </dialog>
   <aside id="selection-lookup" class="selection-lookup" aria-label="选中文字查询" hidden>
     <strong id="lookup-text" lang="en"></strong>
@@ -188,6 +231,9 @@
     <button id="lookup-close" type="button" aria-label="关闭查词栏">×</button>
   </aside>
   <dialog id="lightbox" aria-label="查看大图"><button class="icon" data-close data-icon="x" aria-label="关闭大图"></button><figure><img alt=""><figcaption></figcaption></figure></dialog>
-  <footer><span>豌豆尖英语 <span class="footer-en">PEA ENGLISH</span></span><span>个人学习使用 · 非雅思官方站点 · <button id="to-top" type="button">回到顶部 ↑</button></span></footer>
+  <footer><span>豌豆尖英语 <span class="footer-en">PEA ENGLISH</span></span><span>个人学习使用 · 非雅思官方站点 · <a href="mailto:3170851921@qq.com?subject=豌豆尖英语内容反馈">内容纠错</a> · <button id="to-top" type="button">回到顶部 ↑</button></span></footer>
 </body>
 </html>
+
+
+

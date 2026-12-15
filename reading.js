@@ -73,12 +73,13 @@ const published=()=>editions.filter(i=>dateOf(i)<=issueDay).sort((a,b)=>dateOf(b
 let collection=published(), items=[...collection,...writing];
 const findItem=id=>items.find(i=>i.id===id), media=window.peaLocalImages||{};
 const covers={
+ "nikko-cedars":{name:"A Japanese Idyll",art:"nikko-cover.webp",intro:"水从屋下流过，鸟在窗外啁啾。1878 年的初夏，伊莎贝拉·伯德住进日本日光的一户人家。房间美得让她有点犯愁。"},
  "clovelly-sea":{name:"The Sound of the Sea",art:"assets/travel/clovelly-art.webp",intro:"浪花的白沫可以画，海的声音呢？跟随奈特走进英格兰的小渔港，听一场从黄昏到深夜的潮汐。"},
- "azay-le-rideau":{name:"Azay-le-Rideau",intro:"亨利·詹姆斯到法国小城看城堡，却先花了笔墨写一顿早饭。跟着他慢慢走，看看水面怎样托起一座城堡。"},
- "hallstatt-lake-village":{name:"Hallstatt",intro:"湖水、山坡、紧贴岸边的房屋。一座被无数镜头拍过的村庄，怎样应对慕名而来的游客？"},
- "obidos-books-walls":{name:"Óbidos",intro:"葡萄牙一座城墙环抱的小镇，为什么会和书结缘？走进奥比杜什，读一读城墙里的文学生活。"}
+ "azay-le-rideau":{name:"Azay-le-Rideau",art:"azay-cover.webp",intro:"亨利·詹姆斯到法国小城看城堡，却先花了笔墨写一顿早饭。跟着他慢慢走，看看水面怎样托起一座城堡。"},
+ "hallstatt-lake-village":{name:"Hallstatt",art:"hallstatt-cover.webp",intro:"湖水、山坡、紧贴岸边的房屋。一座被无数镜头拍过的村庄，怎样应对慕名而来的游客？"},
+ "obidos-books-walls":{name:"Óbidos",art:"obidos-cover.webp",intro:"葡萄牙一座城墙环抱的小镇，为什么会和书结缘？走进奥比杜什，读一读城墙里的文学生活。"}
 };
-const featured=()=>[...new Set([collection[0],...Object.keys(covers).map(findItem)])].filter(Boolean).slice(0,4);
+const featured=()=>[...new Set([collection[0],...Object.keys(covers).map(findItem)])].filter(Boolean).slice(0,5);
 const imageUrl=url=>media[url]?'assets/travel/'+media[url]:url;
 function picture(url,alt='',eager=false){
  const src=imageUrl(url),thumb=window.peaPreviews?.[src];
@@ -130,8 +131,8 @@ function meta(item,place=false){
 function card(i,index){
  const state=progress[i.id], tag=state?.done?'已读完':state?'读到第 '+(state.page+1)+' 节':'';
  return `<article class="cover-card"><a href="${pathOf(i)}" aria-label="${safe(i.title)}">
-  <div class="card-image">${picture(i.cover,city(i),index<3?'near':false)}${tag?`<span class="tag">${tag}</span>`:''}</div>
-  <div class="card-text"><div class="card-line">${meta(i)}<time datetime="${dateOf(i)}">${dateOf(i).slice(5).replace('-',' / ')}</time></div><h3>${safe(i.title.replace("｜"," · "))}</h3><p lang="en">${safe(i.english.split(' · ')[0])}</p></div></a>${mark(i)}</article>`;
+  <div class="card-image">${picture(i.cover,city(i),index<3?'near':false)}<span class="place-label"><span lang="en">${safe(i.english.split(" · ")[0])}</span><b>${safe(city(i))}</b></span>${tag?`<span class="tag">${tag}</span>`:''}</div>
+  <div class="card-text"><div class="card-line">${meta(i)}<time datetime="${dateOf(i)}">${dateOf(i).slice(5).replace('-',' / ')}</time></div><h3><span class="list-city">${safe(city(i))} · </span>${safe(headline(i))}</h3><p lang="en">${safe(i.english.split(' · ')[0])}</p></div></a>${mark(i)}</article>`;
 }
 function renderDaily(){
  const choices=featured(),item=choices[slide]||choices[0],day=dateOf(item);
@@ -140,12 +141,15 @@ function renderDaily(){
  const pick=covers[item.id],art=pick?.art,title=pick?.name||item.english.split(" · ")[0];
  const quick=item.blocks?.[highlights[item.id]?.quick];const teaser=item.quickKey||(quick?.text&&paragraphKey(quick));
  const intro=pick?.intro||item.intro;
- const name=art?"渔村静下来，海声更响了":headline(item);
+ const name=item.id==="clovelly-sea"?"渔村静下来，海声更响了":headline(item);
+ byId('daily-read').dataset.town=item.id;
+ byId('daily-read').classList.toggle('print-cover',!!art);
  byId('daily-read').innerHTML=`<a class="feature-art ${art?'watercolour':''}" href="${pathOf(item)}" aria-label="打开${safe(item.title)}">
- ${picture(art||item.cover,art?'克洛夫利渔港水彩插画，AI 辅助创作':city(item),true)}</a>
+ ${picture(art||item.cover,art?city(item)+'水彩插画，AI 辅助创作':city(item),true)}</a>
+ <div class="postal" aria-hidden="true">${window.townSeal?.(item,'feature')||''}<svg class="waves" viewBox="0 0 95 44" fill="none" stroke="currentColor" stroke-width="1.6">${[5,14,23,32].map(y=>'<path d="M1 '+y+'q12 7 24 0t24 0 24 0 22 0"/>').join('')}</svg></div>
  <div class="lead">
- <div class="issue"><strong>${icon(slide?'book':'sun',18)} ${slide?'编辑选读':day===today?'今日精读':'最新精读'}</strong><time datetime="${day}">${dateline}</time></div>
- <h1 lang="en" class="${title.length>23?'long':''}">${safe(title)}</h1>
+ <div class="issue"><strong>${icon(slide?'book':'sun',17)} ${slide?'编辑选读':day===today?'今日精读':'最新精读'}</strong><time datetime="${day}">${dateline}</time></div>
+ <h1 lang="en" class="${title.length>23?'long':''}">${item.id==='nikko-cedars'?'A Japanese <em>Idyll</em>':item.id==='clovelly-sea'?'The Sound <em>of the Sea</em>':safe(title)}</h1>
  <h2>${safe(name)}</h2>
  <p>${safe(intro)}</p>${meta(item,true)}
  <div class="feature-actions"><a class="primary button" href="${pathOf(item)}">${progress[item.id]?.done?"重读原文":progress[item.id]?"继续精读":"开始精读"} ${icon("right")}</a>
@@ -158,7 +162,7 @@ function renderDaily(){
     daily.querySelector('[data-step="'+step+'"]').focus({preventScroll:true});
   });
  }
- const recent=recentItems(false).find(i=>i.id!==item.id);
+ const recent=recentItems(false)[0];
  byId("resume").hidden=!recent;
  byId("resume").innerHTML=recent?`<a href="${pathOf(recent)}">${icon('book')} <b>继续上次阅读</b> <span>${safe(recent.title)}</span><small>第 ${progress[recent.id].page+1} 节</small>${icon("right")}</a>`:"";
 }
@@ -202,6 +206,7 @@ function essayCard(i){
 }
 const norm=s=>String(s??"").normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[‘’]/g,"'");
 function renderWriting(){
+ window.recentDrafts?.();
  const q=norm(byId('essay-search').value.trim()),type=byId('type-filter').value;
  const results=writing.filter(i=>(task==="all"||task===i.task)&&(!type||i.type===type)&&norm([i.title,i.prompt,i.type,...i.paragraphs].join(' ')).includes(q));
  byId('writing-list').innerHTML=['Task 1','Task 2'].map(t=>{
@@ -224,7 +229,7 @@ function recentItems(done){
 }
 const favorites=type=>Object.entries(saved[type]||{}).sort((a,b)=>b[1]-a[1]).map(e=>e[0]);
 const termInfo=key=>{
- const [id,index]=key.split(':');const item=findItem(id);const word=item?.terms?.[index];if(!word)return;
+ const [id,index]=key.split(':');const item=findItem(id);if(item&&index?.startsWith('g-'))return window.glossInfo?.(item,index.slice(2));const word=item?.terms?.[index];if(!word)return;
  const block=item.blocks?.find(b=>b.text&&norm(b.text).includes(norm(word[0])));
  return {title:item.title,term:word[0],meaning:word[1],href:pathOf(item)+(block?'/'+paragraphKey(block):'')};
 };
@@ -253,13 +258,16 @@ function renderStudy(){
   return;
  }
  const list={current,saved:books,done,words:[]}[studyTab];
+ if(studyTab==='done'&&done.length&&window.stampAlbum){
+   el.innerHTML=stampAlbum(done);return;
+ }
  if(studyTab==='current'&&!current.length){
   const fresh=collection.filter(i=>!progress[i.id]?.done);
   const sample=[...new Set([fresh[0],fresh.find(i=>i.minutes<=3),fresh.find(i=>levelOf(i)==='入门'),...fresh])].filter(Boolean).slice(0,3);
   el.innerHTML=`<h2 class="shelf-heading">${fresh.length?(done.length?'下一站，读一座新城':'选一篇，开始你的第一次旅行'):'走过的城市，值得再读一遍'}</h2><div class="articles">${(sample.length?sample:collection.slice(0,3)).map(card).join('')}</div>`;
   return;
  }
- const hints={current:"打开一篇游记，下次可以从这里接着读。",saved:"点文章上的书签，把想读的游记和范文放到这里。",words:"点开高亮的英文表达，再点星标，就能在这里复习。",done:"在文末标记读完，留下你的旅行足迹。"};
+ const hints={current:"打开一篇游记，下次可以从这里接着读。",saved:"点文章上的书签，把想读的游记和范文放到这里。",words:"点开高亮的英文表达，再点星标，就能在这里复习。",done:"在文末标记读完，这里会出现那座小城的印章。"};
  el.innerHTML=list.length?`<div class="articles">${list.map(i=>i.task?essayCard(i):card(i)).join('')}</div>`:`<div class="empty">${icon('book',32)}<p>${hints[studyTab]}</p><a href="#home" class="border">去旅行书架 ${icon('right',16)}</a></div>`;
 }
 async function copy(text){
@@ -423,7 +431,7 @@ function renderEdition(item,targetKey,quick) {
  <p>${imageCredits(imageText(item,item.background||guide?.background||""))}</p>
  ${media[item.cover]?'<p>配图采用维基共享资源等比缩略图，本站转为 WebP 格式。图片署名和许可见图注。</p>':''}
  ${item.id==='poppi-full'?'<p>插图作者 Lucy Du Bois-Reymond</p>':''}
- ${item.id==='clovelly-sea'?'<p>书架封面为本站借助 AI 创作的水彩插画，正文配图为渔港实景和历史画作。</p>':''}</div></details>
+ ${covers[item.id]?.art?'<p>书架封面为本站借助 AI 创作的水彩插画，正文配图信息见图注。</p>':''}</div></details>
  ${quick?`<p class="quick-note">${safe(highlight?.recommendation||item.intro)} <a href="#read/${item.id}/start">从头读起</a></p>`:''}</header>
  ${toolbar(item,sections)}
  <div class="reading-layout"><div><div id="passage">${sections.map((s,i)=>`<section class="prose" data-section="${i}" hidden>
@@ -433,8 +441,9 @@ function renderEdition(item,targetKey,quick) {
  <nav class="pagination" aria-label="章节翻页"><button id="read-prev" class="border">${icon('left',16)} 上一节</button>
  <span id="read-position" role="status"></span><button class="primary" id="read-next">下一节 ${icon("right",16)}</button>
  <button class="primary" id="read-done"></button></nav>
- <a class="next-story" href="${pathOf(next)}"><div class="next-photo">${picture(next.cover)}</div><span><small>${item.country===next.country?'继续读'+safe(next.country):'下一站 · '+safe(next.country)} · ${next.minutes} 分钟</small><b>${safe(next.title)}</b></span>${icon('right')}</a>
+ <div id="finish-stamp" hidden></div><a class="next-story" href="${pathOf(next)}"><div class="next-photo">${picture(next.cover)}</div><span><small>${item.country===next.country?'继续读'+safe(next.country):'下一站 · '+safe(next.country)} · ${next.minutes} 分钟</small><b>${safe(next.title)}</b></span>${icon('right')}</a>
  </div>${sidebar(item)}</div>`;
+ window.addGlosses?.(item);window.bindTrip?.(item);
  const pages=[...book.querySelectorAll("[data-section]")],picker=byId('read-section'),full=byId("show-full"),last=pages.length-1;
  window.bindBridge?.(item.id);
  const existing=progress[item.id];
@@ -486,6 +495,7 @@ function renderEdition(item,targetKey,quick) {
   byId('read-position').textContent=full.checked?'全文':`第 ${page+1} / ${pages.length} 节`;
   const done=byId('read-done');done.hidden=!full.checked&&page!==last;
   byId('reader').querySelector('.next-story').hidden=done.hidden;
+  if(done.hidden)byId('finish-stamp').hidden=true;else window.markFinish?.(item);
   done.innerHTML=icon('check',17)+(progress[item.id]?.done?'已读完':'标记读完');
   done.title=progress[item.id]?.done?'取消已读，移回在读':'标记读完';
   done.setAttribute('aria-pressed',String(!!progress[item.id]?.done));
@@ -494,7 +504,7 @@ function renderEdition(item,targetKey,quick) {
  function change(next){
    if(next<0||next>last||full.checked)return;
    if(byId('reading-notes').open){byId('reading-notes-close').click();if(byId('reading-notes').open){picker.value=String(page);return}}
-   if(location.hash.split('/').length>2)history.replaceState(null,'',pathOf(item));
+   if(location.hash.split('/').length>2&&!window.currentTrip?.(item))history.replaceState(null,'',pathOf(item));
    dismissTerm();window.stopVoice?.();page=next;save(!!progress[item.id]?.done);update(true);
  }
  picker.onchange=()=>change(+picker.value);
@@ -569,6 +579,7 @@ function renderEssay(item) {
       <section class="essay-sentences"><h2>好句拆解</h2>${item.goodSentences.map(([sentence, tip]) =>
         `<div class="analysis"><blockquote lang="en">${safe(sentence)}</blockquote><p>${safe(tip)}</p></div>`).join("")}</section></div>
     ${sidebar(item,true)}</div>`;
+  window.setupEssayPractice?.(item);
 }
 
 
@@ -610,6 +621,7 @@ function bindTerms(item){
  });
  byId('display-open').onclick=()=>byId('display').showModal();
  byId('open-lookup-tool').onclick=()=>byId("lookup-tool").showModal();
+ window.inBookLookup?.(item);
  byId('copy-link').onclick=()=>copy(item.revision?new URL("articles/"+item.id+".html",document.baseURI).href:location.origin+location.pathname+pathOf(item));
  byId("reader").querySelectorAll("[data-term]").forEach(button=>{
   button.onclick=()=>{
@@ -619,6 +631,7 @@ function bindTerms(item){
    const [,meaning,exams]=item.terms[+button.dataset.term];
    const note=document.createElement('aside');note.className='inline-note';note.id="term-tip";
    note.innerHTML=`<div class="twin"><strong lang="en">${safe(button.textContent)}</strong>${wordMark(item.id+':'+button.dataset.term)}</div><p>${safe(meaning)}</p><small>${safe(exams?.join(' · '))}</small>`;
+   if(window.showWordHelp)return showWordHelp(button,note);
    document.body.append(note);button.setAttribute("aria-expanded","true");button.setAttribute("aria-controls",note.id);
    currentTerm={button,panel:note};positionTerm();
    if(button.matches(':focus-visible'))note.querySelector('button').focus({preventScroll:true});
@@ -654,23 +667,25 @@ function route(){
  const waiting=requiredData(hash);
  const panel=byId('load-state');
  const token=++routeVersion;
+ const story=kind==='#read'&&collection.find(i=>i.id===id);
+ const plain=story?'<a class="border" href="articles/'+story.id+'.html">读中英对照版</a> ':'';
  if(waiting){
   window.stopVoice?.();cleanReader();cleanReader=()=>{};
   if(!byId('shelf').hidden)returnY=scrollY;
   if(!byId('writing').hidden)shelfOffsets.writing=scrollY;
   if(!byId('study').hidden)shelfOffsets.study=scrollY;
-  for(const id of ['shelf','reader','study','writing','selection-lookup'])byId(id).hidden=true;
-  panel.hidden=false;panel.textContent="正在打开…";
+  for(const id of ['shelf','reader','study','trips','writing','selection-lookup'])byId(id).hidden=true;
+  panel.hidden=false;panel.innerHTML='<p>正在打开…</p>'+plain;
   waiting.then(()=>{if(routeVersion===token&&location.hash===hash)route()}).catch(()=>{
    if(token!==routeVersion)return;
-   panel.innerHTML='<p>暂时无法加载内容。请检查网络后重试。</p><button class="border">重试</button> <a href="#home">返回书架</a>';
+   panel.innerHTML='<p>'+(story?'精读工具暂时没能打开，你仍可以直接阅读原文和译文。':'暂时无法加载内容，请检查网络后重试。')+'</p>'+plain+'<button class="border">重试</button> <a href="#home">返回书架</a>';
    panel.querySelector('button').onclick=route;
   });
   return;
  }
  panel.hidden=true;
- const item=kind==="#read"?collection.find(i=>i.id===id):kind==="#essay"?writing.find(i=>i.id===id):null;
- const section=hash==='#study'?'study':hash==="#writing"||item?.task?'writing':'travel';
+ const item=kind==="#read"?story:kind==="#essay"?writing.find(i=>i.id===id):null;
+ const section=kind==='#trips'&&window.drawTrips?'trips':hash==='#study'?'study':hash==="#writing"||item?.task?'writing':'travel';
  const isHome=!item&&section==='travel';
  if(!connecting&&item){
   if(!byId("shelf").hidden)returnY=scrollY;
@@ -686,16 +701,18 @@ function route(){
  if(byId('lightbox').open)byId("lightbox").close();
  dismissTerm();
  byId("selection-lookup").hidden=true;
- for(const s of ['travel','writing','study'])byId(s+'-link').setAttribute('aria-current',s===section?'page':'false');
+ for(const s of ['travel','writing','study','trips'])byId(s+'-link').setAttribute('aria-current',s===(item&&window.currentTrip?.(item)?'trips':section)?'page':'false');
  byId("shelf").hidden=!isHome;
  byId("writing").hidden=section!=="writing"||!!item;
  byId('study').hidden=section!=="study";
+ byId("trips").hidden=section!=="trips";
  r.hidden=!item;
  let target;
  if(item){
    if(item.task){
     renderEssay(item);
     if(/^p\d+$/.test(key))target=byId("essay-"+key);
+    if(key==="draft"&&byId("wp-text")){r.querySelector(".wp-draft").open=true;target=byId("wp-text")}
    }else{
     target=renderEdition(item,key,mode==="quick");
     if(target&&mode==="zh"){
@@ -712,11 +729,12 @@ function route(){
    if(!target)r.querySelector('h1').focus({preventScroll:true});
  }else{
    r.replaceChildren();
-   if(section==="writing")renderWriting();
+   if(section==='trips')drawTrips(id);
+   else if(section==="writing")renderWriting();
    else if(section==="study")renderStudy();
    else {renderDaily();renderShelf()}
  }
- document.title=`${item?.title||({writing:"Simon 写作",study:"我的书房",travel:"旅行精读"})[section]} · 豌豆尖英语`;
+ document.title=`${item?.title||({writing:"Simon 写作",trips:"主题路线",study:"我的书房",travel:"旅行精读"})[section]} · 豌豆尖英语`;
  if(target){target.focus({preventScroll:true});target.scrollIntoView({block:"start"})}
  else if(!connecting&&isHome&&mapMode)byId('library').scrollIntoView({block:'start'});
  else if(!connecting){
