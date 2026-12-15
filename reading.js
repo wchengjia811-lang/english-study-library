@@ -81,12 +81,25 @@ const covers={
 };
 const featured=()=>[...new Set([collection[0],...Object.keys(covers).map(findItem)])].filter(Boolean).slice(0,5);
 const imageUrl=url=>media[url]?'assets/travel/'+media[url]:url;
+function shelfPhoto(url,alt=''){
+ const src=imageUrl(url), small=window.peaShelfImages?.[src];
+ if(!small)return picture(url,alt);
+ const preview=window.peaPreviews?.[src];
+ return (preview?'<span aria-hidden="true" class="preview" style="background-image:url(data:image/webp;base64,'+preview+')"></span>':'')+
+ '<img loading="lazy" decoding="async" fetchpriority="low" src="'+safe(small)+'" data-backup="'+safe(src)+'" alt="'+safe(alt)+'">';
+}
 function picture(url,alt='',eager=false){
+ if(url==='nikko-river.webp'){
+  return '<picture style="display:contents"><source type="image/avif" media="(max-width: 760px)" srcset="assets/shelf/river-930.avif"><source type="image/avif" srcset="assets/shelf/river-1680.avif"><img fetchpriority="high" decoding="async" src="'+url+'" alt="'+safe(alt)+'"></picture>';
+ }
  const src=imageUrl(url),thumb=window.peaPreviews?.[src];
  return `${thumb?`<span aria-hidden="true" class="preview" style="background-image:url(data:image/webp;base64,${thumb})"></span>`:''}<img src="${safe(src)}" ${media[url]?`data-backup="${safe(url)}"`:''} alt="${safe(alt)}" ${eager===true?'fetchpriority="high"':eager==='near'?'loading="eager"':'loading="lazy"'} decoding="async">`;
 }
 document.addEventListener("error",e=>{
  const img=e.target;if(img.tagName!=="IMG")return;
+ if(img.parentElement?.matches("picture")&&img.parentElement.querySelector("source")){
+  img.parentElement.querySelectorAll("source").forEach(n=>n.remove());img.src=img.getAttribute('src');return;
+ }
  if(img.dataset.backup){img.src=img.dataset.backup; delete img.dataset.backup;}
  else {img.hidden=true;img.parentElement.classList.add("no-image");const mini=img.previousElementSibling;if(mini?.matches('.preview'))mini.classList.add('fallback');}
 },true);
@@ -131,7 +144,7 @@ function meta(item,place=false){
 function card(i,index){
  const state=progress[i.id], spot=state&&!state.done&&window.heldPlace?.(i), tag=spot?"读到第 "+(spot.index+1)+" 段":state?.done?'已读完':state?'读到第 '+(state.page+1)+' 节':'';
  return `<article class="cover-card"><a href="${pathOf(i)}" aria-label="${safe(i.title)}">
-  <div class="card-image">${picture(i.cover,city(i),index<3?'near':false)}<span class="place-label"><span lang="en">${safe(i.english.split(" · ")[0])}</span><b>${safe(city(i))}</b></span>${tag?`<span class="tag">${tag}</span>`:''}</div>
+  <div class="card-image">${shelfPhoto(i.cover,city(i))}<span class="place-label"><span lang="en">${safe(i.english.split(" · ")[0])}</span><b>${safe(city(i))}</b></span>${tag?`<span class="tag">${tag}</span>`:''}</div>
   <div class="card-text"><div class="card-line">${meta(i)}<time datetime="${dateOf(i)}">${dateOf(i).slice(5).replace('-',' / ')}</time></div><h3><span class="list-city">${safe(city(i))} · </span>${safe(headline(i))}</h3><p lang="en">${safe(i.english.split(' · ')[0])}</p>${window.peaClues?.[i.id]?.hook?`<div class="card-hook">${safe(peaClues[i.id].hook)}</div>`:""}</div></a>${mark(i)}</article>`;
 }
 function renderDaily(){
@@ -447,7 +460,7 @@ function renderEdition(item,targetKey,quick) {
  <nav class="pagination" aria-label="章节翻页"><button id="read-prev" class="border">${icon('left',16)} 上一节</button>
  <span id="read-position" role="status"></span><button class="primary" id="read-next">下一节 ${icon("right",16)}</button>
  <button class="primary" id="read-done"></button></nav>
- <div id="finish-stamp" hidden></div><a class="next-story" href="${pathOf(next)}"><div class="next-photo">${picture(next.cover)}</div><span><small>${item.country===next.country?'继续读'+safe(next.country):'下一站 · '+safe(next.country)} · ${next.minutes} 分钟</small><b>${safe(next.title)}</b></span>${icon('right')}</a>
+ <div id="finish-stamp" hidden></div><a class="next-story" href="${pathOf(next)}"><div class="next-photo">${shelfPhoto(next.cover)}</div><span><small>${item.country===next.country?'继续读'+safe(next.country):'下一站 · '+safe(next.country)} · ${next.minutes} 分钟</small><b>${safe(next.title)}</b></span>${icon('right')}</a>
  </div>${sidebar(item)}</div>`;
  window.addGlosses?.(item);window.bindTrip?.(item);
  const pages=[...book.querySelectorAll("[data-section]")],picker=byId('read-section'),full=byId("show-full"),last=pages.length-1;
