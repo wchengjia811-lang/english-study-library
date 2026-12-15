@@ -186,6 +186,9 @@ function renderShelf(){
  if(window.arrangeBooks&&!country&&!level&&shelfMode==='all'&&!mapMode)arrangeBooks(matches);
  const available=!!(window.renderPeaAtlas&&window.peaLand&&window.peaLocations);
  const showMap=mapMode&&available&&!!matches.length;
+ byId('shelf').classList.toggle('atlas-open',mapMode&&available);
+ byId('library').querySelector('h2').firstChild.nodeValue=mapMode&&available?'旅行地图':'旅行书架';
+ byId('as-map').title=mapMode?'切换回书架':'打开旅行地图';
  byId("as-map").hidden=!available;
  byId("as-map").setAttribute('aria-pressed',String(mapMode));
  byId("atlas").hidden=!showMap;
@@ -204,7 +207,9 @@ function displayShelf(map,list){
  mapMode=map;prefs.list=list;remember();
  history.replaceState(history.state,'',map?'#map':'#home');
  renderShelf();
- if(map)byId('library').scrollIntoView({block:'start'});
+ document.title=(map?'旅行地图':'旅行精读')+' · 豌豆尖英语';
+ if(map)window.scrollTo({top:0,behavior:'instant'});
+ else byId('library').scrollIntoView({block:'start',behavior:'instant'});
 }
 byId('as-list').onclick=()=>displayShelf(false,true);
 byId('as-grid').onclick=()=>displayShelf(false,false);
@@ -759,9 +764,9 @@ function route(){
    else if(section==="study")renderStudy();
    else {renderDaily();renderShelf()}
  }
- document.title=`${item?.title||({writing:"Simon 写作",trips:"主题路线",study:"我的书房",travel:"旅行精读"})[section]} · 豌豆尖英语`;
+ document.title=`${item?.title||({writing:"Simon 写作",trips:"主题路线",study:"我的书房",travel:mapMode?"旅行地图":"旅行精读"})[section]} · 豌豆尖英语`;
  if(target){target.focus({preventScroll:true});target.scrollIntoView({block:"start"})}
- else if(!connecting&&isHome&&mapMode)byId('library').scrollIntoView({block:'start'});
+ else if(!connecting&&isHome&&mapMode)window.scrollTo({top:0,behavior:'instant'});
  else if(!connecting){
   const returning=!item&&/^#(read|essay)\//.test(previous);
   window.scrollTo(0,returning?(isHome?returnY:shelfOffsets[section]||0):0);

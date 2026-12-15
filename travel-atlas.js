@@ -1,104 +1,340 @@
-// All maps and coordinates are local. Articles stay selectable even if not mapped.
+// Local atlas. The overview is bundled; the detailed European coast is optional.
 window.renderPeaAtlas=(()=>{
- let selectedId,observer,scope='world';
- const insideEurope=i=>{
-   const [lon,lat]=window.peaLocations[i.id]||[];
-   return lon>=-13&&lon<=32&&lat>=34&&lat<=60;
+ let observer,selectedId,signature,detail,scope='europe',camera;
+ const countries={'英国':'GBR','比利时':'BEL','意大利':'ITA','西班牙':'ESP','法国':'FRA','捷克':'CZE','葡萄牙':'PRT','黑山':'MNE','克罗地亚':'HRV','德国':'DEU','斯洛文尼亚':'SVN','瑞典':'SWE','罗马尼亚':'ROU','奥地利':'AUT'};
+ const coord=i=>window.peaLocations[i.id];
+ const inEurope=i=>{const [x,y]=coord(i)||[];return x>=-13&&x<=32&&y>=34&&y<=60};
+ const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
+ const position=(i,world)=>{
+  const [x,y]=coord(i)||[];
+  if(!Number.isFinite(x)||!Number.isFinite(y))return null;
+  return world?{x:(180+x)*5,y:(90-y)*5}:{x:(x+13)*20,y:(60-y)*29};
  };
- function groupPins(points,gap){
-   const clusters=[];
-   for(const point of points){
-     const group=clusters.find(g=>Math.hypot(g.x-point.x,g.y-point.y)<gap);
-     if(!group){clusters.push({...point,members:[point.i]});continue}
-     const n=group.members.push(point.i);
-     group.x+=(point.x-group.x)/n;group.y+=(point.y-group.y)/n;
+ const original=world=>({z:1,x:world?900:450,y:world?425:377});
+ const pinStatus=i=>progress[i.id]?.done?'done':progress[i.id]?'reading':'new';
+ const labels={done:'已读完',reading:'在读',new:'未读'};
+ const coordText=i=>coord(i)?.map((v,n)=>Math.abs(v).toFixed(2)+'° '+(n?v<0?'S':'N':v<0?'W':'E')).reverse().join('　')||'';
+ const plus=`<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 10H17M10 3V17"/></svg>`;
+ // Merge the closest pair first so ordering by publication date doesn't change the geography.
+ function cluster(points,gap){
+  let groups=points.map(({x,y,i})=>({x,y,members:[i]}));
+  let a,b;
+  do{
+   a=b=-1;let distance=gap;
+   for(let i=0;i<groups.length;i++)for(let j=0;j<i;j++){
+    const t=groups[i],u=groups[j],d=Math.hypot(t.x-u.x,t.y-u.y);
+    if(d<distance){distance=d;a=i;b=j}
    }
-   return clusters;
+   if(a>=0){
+    const t=groups.splice(a,1)[0],u=groups[b];
+    const k=t.members.length/(t.members.length+u.members.length);
+    u.x+=k*(t.x-u.x);u.y+=k*(t.y-u.y);u.members.push(...t.members);
+   }
+  }while(a>=0);
+  return groups;
+ }
+ // Place labels in screen space. Keep markers, controls and neighbouring names legible.
+ function labelPins(groups,w,h,selected,controls){
+  const occupied=controls.concat(groups.map(g=>{
+   const r=g.members.length>1?18:12;
+   return [g.x-r,g.y-r,g.x+r,g.y+r];
+  }));
+  for(const g of [...groups].sort((a,b)=>Number(b.members.includes(selected))-Number(a.members.includes(selected))||a.members.length-b.members.length)){
+   if(!g.name)continue;
+   const hot=g.members.includes(selected);
+   const width=Array.from(g.name).reduce((n,c)=>n+(/[\u3000-\u9fff]/.test(c)?13:8),0)+(hot?20:5);
+   const high=hot?26:20;
+   const r=g.members.length>1?23:hot?16:15;
+   const tries=[[r,-high/2],[-r-width,-high/2],[-width/2,-r-high],[-width/2,r],[r,-high-4],[-r-width,-high-4]];
+   for(const [x,y] of tries){
+    const l=g.x+x,t=g.y+y,right=l+width,bottom=t+high;
+    if(l<4||t<4||right>w-4||bottom>h-4)continue;
+    if(occupied.some(([x1,y1,x2,y2])=>right+2>x1&&l<x2+2&&bottom+2>y1&&t<y2+2))continue;
+    occupied.push([l,t,right,bottom]);g.tag={x:x+width/2,y:y+high/2};break;
+   }
+  }
  }
  return function draw(items){
   observer?.disconnect();
-  const host=byId("atlas"),europe=items.filter(insideEurope);
-  let selected=items.find(i=>i.id===selectedId)||items[0],selectedGroup=[],clusters=[];
-  if(!window.peaWorldLand)scope='europe';
-  else if(!insideEurope(selected))scope='world';
-  host.innerHTML=`<div class="map-frame">
-    <div class="map-top"><div class="map-scale" role="group" aria-label="地图范围">
-      <button data-view="world" ${window.peaWorldLand?'':'hidden'}>世界</button>
-      <button data-view="europe" ${europe.length?'':'disabled'}>欧洲</button>
-     </div><span id="region-count"></span></div>
-    <div class="map-canvas">
-     <svg aria-hidden="true"></svg>
-     <div id="town-pins" aria-label="按地理位置选文章"></div>
+  const host=byId('atlas'),europe=items.filter(inEurope);
+  const key=items.map(i=>i.id).join(',');
+  const changed=key!==signature;signature=key;
+  if(!europe.length)scope='world';
+  else if(changed)scope=europe.length>=items.length/2?'europe':'world';
+  const world=()=>scope==='world';
+  const region=()=>world()?items:europe;
+  if(changed||!camera)camera=original(world());
+  let selected=region().find(i=>i.id===selectedId)||region()[0],groups=[],near=[],listOpen=false;
+  let projection,viewport,frameId;
+  host.innerHTML=`<div class="atlas-chart">
+   <div class="atlas-glass" role="group" aria-label="旅行地图，可用方向键移动，加减键缩放，Home 键复位" tabindex="0">
+    <svg class="atlas-base" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <div id="town-pins" role="group" aria-label="按地理位置选择游记"></div>
+   </div>
+   <div class="atlas-tools">
+    <div class="atlas-ranges" role="group" aria-label="地图范围">
+     <button data-view="world">${icon('globe',15)}世界</button>
+     <button data-view="europe" ${europe.length?'':'disabled'}>欧洲</button>
     </div>
-    <div class="map-credit"><span>数字表示相邻地点的篇数</span><span><a href="https://www.naturalearthdata.com/about/terms-of-use/" target="_blank" rel="noopener">Natural Earth</a> · <a href="https://www.wikidata.org/wiki/Property:P625" target="_blank" rel="noopener">Wikidata</a></span></div>
-   </div><div class="atlas-page">
-    <div class="twin"><label class="select-wrap"><select id="place-picker" aria-label="选择游记">${items.map(i=>`<option value="${safe(i.id)}">${safe(i.country)} · ${safe(city(i))}</option>`).join("")}</select></label>
-     <div class="pair"><button class="icon" id="west" title="上一篇" aria-label="上一篇">${icon('left',17)}</button><button class="icon" id="east" title="下一篇" aria-label="下一篇">${icon('right',17)}</button></div></div>
-    <div id="nearby" class="filters"></div><div id="map-story" aria-live="polite"></div>
-    </div>`;
-  const picker=byId("place-picker"),pins=byId("town-pins");
-  const svg=host.querySelector('.map-canvas>svg'),frame=host.querySelector('.map-frame');
-  const region=()=>scope==='world'?items:europe;
-  const layout=()=>{
-   const w=pins.clientWidth;
-   if(!w)return;
-   const world=scope==='world',width=world?2000:900,height=world?1000:754;
-   const points=region().flatMap(i=>{
-    const [lon,lat]=window.peaLocations[i.id]||[];
-    if(!Number.isFinite(lon)||!Number.isFinite(lat))return [];
-    return [{i,x:world?100+(lon+180)*5:(lon+13)*20,y:world?50+(90-lat)*5:(60-lat)*29}];
-   });
-   clusters=groupPins(points,width*(w<440?32:36)/w);
-   pins.innerHTML=clusters.map((g,j)=>{
-    const title=g.members.map(city).join('、');
-    return `<button class="atlas-pin" data-cluster="${j}" style="left:${g.x*100/width}%;top:${g.y*100/height}%" aria-label="${safe(title)}" title="${safe(title)}" aria-pressed="${g.members.includes(selected)}">${g.members.length>1?g.members.length:icon("pin",16)}</button>`;
-   }).join('');
+    <span id="region-count"></span>
+   </div>
+   <svg class="atlas-rose" aria-hidden="true" viewBox="0 0 70 85" fill="none" stroke="currentColor">
+    <text x="35" y="12" font-size="13" text-anchor="middle" stroke="none" fill="currentColor">N</text>
+    <circle cx="35" cy="49" r="21" opacity=".55"/><circle cx="35" cy="49" r="25" stroke-dasharray="1 4.24"/>
+    <path d="M35 19l5 25 25 5-25 5-5 25-5-25-25-5 25-5Z" fill="var(--atlas-paper)"/>
+    <path d="M35 19l5 25-5 5ZM65 49l-25 5-5-5ZM35 79l-5-25 5-5ZM5 49l25-5 5 5Z" stroke="none" fill="currentColor"/>
+   </svg>
+   <div class="atlas-zoom" role="group" aria-label="地图缩放">
+    <button data-step-map="+" title="放大" aria-label="放大">${plus}</button>
+    <button data-step-map="-" title="缩小" aria-label="缩小">${plus.replace('M10 3V17','')}</button>
+    <button data-step-map="fit" title="恢复全图" aria-label="恢复全图">${icon('closeup',17)}</button>
+   </div>
+   <div class="atlas-key"><span><i></i>未读</span><span><i class="reading"></i>在读</span><span><i class="done">${icon('check',10)}</i>已读完</span><em>数字为篇数</em></div>
+   <div class="atlas-origin"><a href="https://www.naturalearthdata.com/about/terms-of-use/" target="_blank" rel="noopener">Natural Earth</a> · <a href="https://www.wikidata.org/wiki/Property:P625" target="_blank" rel="noopener">Wikidata</a></div>
+  </div>
+  <div class="atlas-rail">
+   <div class="atlas-switch">
+    <label>${icon('pin',17)}<select id="place-picker" aria-label="选择游记">${items.map(i=>`<option value="${safe(i.id)}">${safe(i.country)} · ${safe(city(i))}</option>`).join('')}</select>${icon('down',15)}</label>
+    <button class="icon" id="west" aria-label="上一篇" title="上一篇">${icon('left',17)}</button>
+    <button class="icon" id="east" aria-label="下一篇" title="下一篇">${icon('right',17)}</button>
+   </div>
+   <section id="nearby" hidden aria-label="附近的游记"></section>
+   <article id="map-story" aria-live="polite"></article>
+  </div>`;
+  const picker=byId('place-picker'),pins=byId('town-pins'),glass=host.querySelector('.atlas-glass');
+  const chart=glass.parentElement,svg=glass.querySelector('svg'),story=byId('map-story'),groupList=byId('nearby');
+  const zoomBox=chart.querySelector('.atlas-zoom');
+  const applyTint=()=>{
+   const country=world()?null:countries[selected.country];
+   svg.querySelector('.lit-land')?.classList.remove('lit-land');
+   if(country)svg.querySelector('[data-land="'+country+'"]')?.classList.add('lit-land');
   };
-  const map=()=>{
-    const world=scope==='world',list=region();
-    frame.classList.toggle('atlas-world',world);
-    frame.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===scope)));
-    byId('region-count').textContent=`${new Set(list.map(i=>i.country)).size} 个国家 · ${list.length} 篇游记`;
-    svg.setAttribute("viewBox",world?"-100 -50 2000 1000":"0 0 900 754");
-    svg.innerHTML=world?`<path class="chart-lines" d="M0 150H1800M0 300H1800M0 450H1800M0 600H1800M0 750H1800M300 0V900M600 0V900M900 0V900M1200 0V900M1500 0V900"/>
-      <path class="land" fill-rule="evenodd" d="${window.peaWorldLand}"/>
-      <g class="atlas-type"><text x="40" y="490">Pacific</text><text x="645" y="390">Atlantic</text><text x="1180" y="570">Indian Ocean</text></g>`:
-     `<path class="land" d="${window.peaLand}"/>
-      <g class="atlas-type"><text x="43" y="386" transform="rotate(-63,43,386)">Atlantic Ocean</text><text x="290" y="696">Mediterranean Sea</text><text x="728" y="355">EUROPE</text></g>`;
-    layout();
-  };
-  const pick=(i,group=[])=>{
-   if(!i)return;
-   selected=i;selectedId=i.id;picker.value=i.id;selectedGroup=group;
-   if(scope==='europe'&&!insideEurope(i)&&window.peaWorldLand){scope='world';map()}
-   const near=byId('nearby');near.hidden=group.length<=1;
-   near.innerHTML=near.hidden?'':group.map(t=>`<button aria-pressed="${i===t}" data-near="${safe(t.id)}">${safe(city(t))}</button>`).join('');
-   pins.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(clusters[b.dataset.cluster].members.includes(i))));
-   byId('map-story').innerHTML=`<a href="${pathOf(i)}"><div class="card-image">${picture(i.cover,city(i),true)}</div>
-    <div class="card-text">${meta(i)}<h3>${safe(headline(i))}</h3><p lang="en">${safe(i.english.split(" · ")[0])}</p></div></a>
-    <p class="blurb">${safe(covers[i.id]?.intro||i.intro)}</p>
-    <div class="feature-actions"><a class="button primary" href="${pathOf(i)}">${progress[i.id]?.done?'重读原文':progress[i.id]?'继续精读':'开始精读'} ${icon('right',16)}</a>${mark(i)}</div>`;
-  };
-  frame.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{
-   scope=b.dataset.view;map();
-   pick(scope==='world'||insideEurope(selected)?selected:europe[0]);
-  });
-  pins.onclick=e=>{
-   const b=e.target.closest("button");if(!b)return;
-   const members=clusters[b.dataset.cluster].members;
-   const next=members.includes(selected)?selected:members[0];
-   if(scope==='world'&&members.length>1&&members.every(insideEurope)){
-    scope='europe';map();pick(next);
-    pins.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});return;
+  function drawLand(){
+   const wide=world();
+   chart.classList.toggle('wide-atlas',wide);
+   chart.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===scope)));
+   byId('region-count').innerHTML=`<span>${new Set(region().map(i=>i.country)).size} 个国家 · </span>${region().length} 篇游记`;
+   const d=wide?window.peaWorldLand:window.peaLand;
+   const land=path=>`<path vector-effect="non-scaling-stroke" fill-rule="evenodd" d="${safe(path)}"/>`;
+   const grid=Array.from({length:21},(_,n)=>`M${(n-1)*(wide?150:100)} -240V1250M-280 ${(n-1)*(wide?150:145)}H2190`).join('');
+   svg.innerHTML=`<path class="sea-grid" d="${grid}" vector-effect="non-scaling-stroke"/>
+   <g class="atlas-soil">${land(d)}</g>
+   <g class="water-type">${wide?'<text x="128" y="513">Pacific</text><text x="608" y="402">Atlantic</text><text x="1170" y="572">Indian Ocean</text>':'<text x="68" y="437" transform="rotate(-63 68 437)">Atlantic Ocean</text><text x="270" y="677">Mediterranean Sea</text><text x="313" y="135" transform="rotate(-12 313 135)">North Sea</text>'}</g>`;
+   if(!wide){
+    detail??=fetch('atlas-europe.json').then(r=>{if(!r.ok)throw Error();return r.json()}).catch(()=>{detail=null;return null});
+    const soil=svg.querySelector('.atlas-soil');
+    detail.then(data=>{
+     if(!data||!soil.isConnected)return;
+     const paths=Object.entries(data).filter(([code,path])=>/^[A-Z]{3}$/.test(code)&&/^M[0-9., MZ-]+$/.test(path));
+     if(paths.length<30)return;
+     soil.innerHTML=paths.map(([code,path])=>`<path vector-effect="non-scaling-stroke" data-land="${code}" fill-rule="evenodd" d="${path}"/>`).join('');
+     applyTint();
+    });
    }
-   pick(next,members);
+  }
+  function drawPins(){
+   const {w,h}=viewport,{x,y,sx,sy}=projection;
+   const points=region().flatMap(i=>{
+    const p=position(i,world());if(!p)return [];
+    const a=w/2+(p.x-x)*sx,b=h/2+(p.y-y)*sy;
+    if(a<1||a>w-1||b<1||b>h-1)return [];
+    return [{x:a,y:b,i}];
+   });
+   const overview=world()&&camera.z===1;
+   const europePts=overview?points.filter(p=>inEurope(p.i)):[];
+   groups=cluster(overview?points.filter(p=>!inEurope(p.i)):points,w<500?34:39);
+   if(europePts.length){
+    const mean=key=>europePts.reduce((sum,p)=>sum+p[key],0)/europePts.length;
+    groups.push({x:mean('x'),y:mean('y'),members:europePts.map(p=>p.i)});
+   }
+   for(const group of groups){
+    const a=group.members;
+    if(a.length===1)group.name=city(a[0]);
+    else if(overview&&a.every(inEurope))group.name='欧洲';
+    else if(a.includes(selected)&&camera.z>1)group.name=city(selected);
+    else if(a.every(i=>i.country===a[0].country)&&camera.z===1)group.name=a[0].country;
+    else if(a.length>4&&a.every(i=>i.country==='比利时'||i.country==='法国'))group.name='法比边境';
+    else if(a.includes(selected))group.name=city(selected);
+   }
+   const reserved=[[0,0,viewport.tools,56],[w-62,0,w,78],[0,h-(w<510?43:62),viewport.legend,h],[w-(w<510?43:62),h-140,w,h]];
+   labelPins(groups,w,h,selected,reserved);
+   const previous=pins.contains(document.activeElement)?document.activeElement.dataset.town:null;
+   pins.innerHTML=groups.map(({x,y,members,name,tag},j)=>{
+    const active=members.includes(selected),multi=members.length>1;
+    const lead=active?selected:members[0],status=pinStatus(lead);
+    const title=members.map(city).join('、');
+    const hint=multi?'查看附近 '+members.length+' 篇游记，'+title:lead.country+' · '+title+'，'+labels[status];
+    const symbol=multi?members.length:status==='done'?icon('check',11):'';
+    const showPhoto=overview&&groups.length<=5;
+    const caption=showPhoto&&name?`<b class="atlas-caption">${safe(name)}${multi?' · '+members.length+' 篇':''}</b>`:
+      tag?`<b class="atlas-label" style="--lx:${tag.x}px;--ly:${tag.y}px">${safe(name)}</b>`:'';
+    return `<button class="atlas-pin ${multi?'bunch':status} ${showPhoto?'photo-pin':''}" data-cluster="${j}" data-town="${safe(lead.id)}" style="left:${x}px;top:${y}px" aria-pressed="${active}" title="${safe(title)}" aria-label="${safe(hint)}">${showPhoto?' <span class="pin-photo">'+shelfPhoto(lead.cover)+'</span>':'<i>'+symbol+'</i>'}${caption}</button>`;
+   }).join('');
+   if(previous)pins.querySelector('[data-town="'+CSS.escape(previous)+'"]')?.focus({preventScroll:true});
+  }
+  function layout(){
+   if(!glass.isConnected||!glass.clientWidth)return;
+   const w=glass.clientWidth,h=glass.clientHeight;
+   viewport={w,h,tools:chart.querySelector('.atlas-tools').offsetWidth+20,legend:chart.querySelector('.atlas-key').offsetWidth+16};
+   const home=original(world()),z=camera.z;
+   const baseW=world()?1980:Math.max(w<510?956:900,Math.min(1120,w/h*624));
+   const baseH=world()?clamp(baseW*h/w,1020,1250):Math.max(w<510?910:776,Math.min(948,baseW*h/w*.94));
+   const width=baseW/z,height=baseH/z;
+   const limit=(value,c,span)=>clamp(value,c-span*(z-1)/2,c+span*(z-1)/2);
+   const x=camera.x=limit(camera.x,home.x,width),y=camera.y=limit(camera.y,home.y,height);
+   projection={x,y,sx:w/width,sy:h/height};
+   svg.setAttribute('viewBox',[x-width/2,y-height/2,width,height].join(' '));
+   chart.classList.toggle('atlas-deep',z>1.01);
+   chart.classList.toggle('hide-water-names',z>1.9);
+   zoomBox.children[0].disabled=z>=maxZoom();
+   zoomBox.children[1].disabled=z<=1;
+   drawPins();
+  }
+  const maxZoom=()=>world()?7:24;
+  const reset=()=>{camera=original(world());layout()};
+  function scale(to,x=viewport.w/2,y=viewport.h/2){
+   const z=clamp(to,1,maxZoom()),k=1-camera.z/z;
+   camera.x+=k*(x-viewport.w/2)/projection.sx;
+   camera.y+=k*(y-viewport.h/2)/projection.sy;
+   camera.z=z;layout();
+  }
+  function frame(members,filter=false){
+   const pts=members.map(i=>position(i,world())).filter(Boolean);
+   if(!pts.length||!projection)return;
+   const bounds=key=>{const v=pts.map(p=>p[key]);return [Math.min(...v),Math.max(...v)]};
+   const [l,r]=bounds('x'),[t,b]=bounds('y');
+   const xFactor=viewport.w/projection.sx*camera.z;
+   const yFactor=viewport.h/projection.sy*camera.z;
+   const fit=Math.min(xFactor*.65/(r-l||1),yFactor*.57/(b-t||1));
+   const z=clamp(fit,1,filter?(world()?1:pts.length===1?2.1:6):Math.min(maxZoom(),camera.z*(pts.length<=3?3.25:5.5)));
+   camera={x:(l+r)/2,y:(t+b)/2,z};layout();
+  }
+  function showStory(){
+   listOpen=false;story.hidden=false;groupList.hidden=true;
+   const i=selected,status=pinStatus(i);
+   const preview=i.english.split(' · ')[0].replace('Poppi and Counts Guidi','Poppi').replace(/ \(.+\)$/,'');
+   const text=covers[i.id]?.intro||i.intro;
+   const tiny=window.peaShelfImages?.[imageUrl(i.cover)],blur=window.peaPreviews?.[imageUrl(i.cover)];
+   const print=tiny?`${blur?'<span aria-hidden="true" class="preview" style="background-image:url(data:image/webp;base64,'+blur+')"></span>':''}<img decoding="async" fetchpriority="high" src="${safe(tiny)}" data-backup="${safe(imageUrl(i.cover))}" alt="${safe(city(i))}">`:picture(i.cover,city(i),true);
+   story.innerHTML=`<a class="atlas-story-link" href="${pathOf(i)}">
+     <div class="atlas-photo">${print}<div class="atlas-inscription"><span lang="en" class="${preview.length>17?'long':''}">${safe(preview)}</span><small>${coordText(i)}</small></div></div>
+     <div class="atlas-excerpt"><div class="meta"><span>${icon('clock',15)}${i.minutes} 分钟</span><span>${icon('levels',15)}${safe(levelOf(i))}</span><span class="atlas-status ${status}">${labels[status]}</span></div>
+     <h3>${safe(headline(i))}</h3><p>${safe(text)}</p></div>
+    </a>
+    <div class="atlas-actions"><a class="primary" href="${pathOf(i)}">${status==='done'?'重读原文':status==='reading'?'继续精读':'开始精读'} ${icon('right',16)}</a>${mark(i)}
+     ${near.length>1?`<button class="atlas-more" data-again>附近 ${near.length} 篇${icon('list',15)}</button>`:''}
+    </div>`;
+  }
+  function showList(){
+   listOpen=true;story.hidden=true;groupList.hidden=false;
+   groupList.innerHTML=`<div class="near-top"><h3>附近的 ${near.length} 篇游记</h3><button aria-label="收起附近游记" class="icon" data-fold>${icon('x',18)}</button></div>
+   <div class="near-list">${near.map(i=>`<button data-near="${safe(i.id)}" aria-pressed="${selected===i}"><span class="near-img">${shelfPhoto(i.cover)}</span><span><strong>${safe(city(i))}</strong><small>${safe(i.country)} · ${i.minutes} 分钟 · ${labels[pinStatus(i)]}</small></span>${icon('right',15)}</button>`).join('')}</div>`;
+  }
+  function select(i,keep=false,pan=false){
+   if(!i)return;
+   selected=i;selectedId=i.id;picker.value=i.id;
+   if(!keep)near=[];
+   if(!world()&&!inEurope(i)){scope='world';camera=original(true);drawLand()}
+   const p=position(i,world());
+   if(pan&&camera.z>1&&p){camera.x=p.x;camera.y=p.y}
+   applyTint();showStory();layout();
+  }
+  function switchMap(next){
+   scope=next;camera=original(world());
+   drawLand();select(region().includes(selected)?selected:region()[0]);
+  }
+  const focusActive=()=>pins.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+  chart.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>switchMap(b.dataset.view));
+  pins.onclick=e=>{
+   const b=e.target.closest('button');if(!b)return;
+   const g=groups[+b.dataset.cluster];if(!g)return;
+   const a=g.members,chosen=a.includes(selected)?selected:a[0];
+   if(world()&&a.length>1&&a.every(inEurope)){
+    scope='europe';camera=original(false);drawLand();select(chosen);
+    if(a.length<europe.length)frame(a);
+   }else if(a.length>1){
+    select(chosen);near=a;frame(a);showList();
+   }else select(chosen,near.includes(chosen));
+   if(e.detail===0){
+    if(listOpen)groupList.querySelector('[data-near]')?.focus({preventScroll:true});
+    else focusActive();
+   }
   };
-  byId('nearby').onclick=e=>{const b=e.target.closest("button");if(b){pick(findItem(b.dataset.near),selectedGroup);byId('nearby').querySelector('[aria-pressed=true]')?.focus({preventScroll:true})}};
-  picker.onchange=()=>pick(findItem(picker.value));
-  byId('west').onclick=()=>pick(items[(items.indexOf(selected)+items.length-1)%items.length]);
-  byId('east').onclick=()=>pick(items[(items.indexOf(selected)+1)%items.length]);
+  groupList.onclick=e=>{
+   const b=e.target.closest('button');if(!b)return;
+   if(b.dataset.near)select(near.find(t=>t.id===b.dataset.near),true,true);
+   else showStory();
+   if(!e.detail)story.querySelector('a').focus({preventScroll:true});
+  };
+  story.onclick=e=>{if(e.target.closest('[data-again]')){showList();if(!e.detail)groupList.querySelector('[data-near]').focus({preventScroll:true})}};
+  picker.onchange=()=>select(items.find(i=>i.id===picker.value),false,true);
+  const step=d=>select(items[(items.indexOf(selected)+d+items.length)%items.length],false,true);
+  byId('west').onclick=()=>step(-1);byId('east').onclick=()=>step(1);
   byId('west').disabled=byId('east').disabled=items.length<=1;
-  if(window.ResizeObserver){observer=new ResizeObserver(layout);observer.observe(pins)}
-  map();pick(selected);
+  function zoomStep(direction){
+   if(direction==='fit'){reset();near=[];showStory();return}
+   const next=camera.z*(direction==='+'?1.65:1/1.65);
+   if(direction==='+'&&camera.z===1){
+    const p=position(selected,world());
+    if(p){camera.x=p.x;camera.y=p.y}
+   }
+   scale(next);
+  }
+  zoomBox.onclick=e=>{const b=e.target.closest('button');if(b)zoomStep(b.dataset.stepMap)};
+  glass.onkeydown=e=>{
+   if(e.ctrlKey||e.metaKey||e.altKey)return;
+   const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+   if(d&&camera.z>1){
+    camera.x+=d[0]*viewport.w*.2/projection.sx;camera.y+=d[1]*viewport.h*.2/projection.sy;layout();
+   }else if(e.key==='+'||e.key==='='||e.key==='-')zoomStep(e.key==='-'?'-':'+');
+   else if(e.key==='Home')zoomStep('fit');
+   else return;
+   e.preventDefault();e.stopPropagation();
+  };
+  // Page scrolling stays native over the overview. Drag or pinch inside an enlarged view.
+  const pointers=new Map();
+  let dragging=false,anchor;
+  const gesture=()=>{
+   const [a,b]=pointers.values();
+   if(!a)return null;
+   return b?{x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)}:a;
+  };
+  glass.onpointerdown=e=>{
+   if(e.button!==0)return;
+   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+   anchor=gesture();
+   if(pointers.size>1||camera.z>1&&e.target===pins)glass.setPointerCapture(e.pointerId);
+  };
+  glass.onpointermove=e=>{
+   if(!pointers.has(e.pointerId))return;
+   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+   const now=gesture(),dx=now.x-anchor.x,dy=now.y-anchor.y;
+   if(!dragging&&!now.d&&Math.hypot(dx,dy)<5)return;
+   if(camera.z===1&&!now.d)return;
+   dragging=true;glass.setPointerCapture(e.pointerId);glass.classList.add('grabbing');
+   camera.x-=dx/projection.sx;camera.y-=dy/projection.sy;
+   if(anchor.d&&now.d){
+    const r=glass.getBoundingClientRect();
+    scale(camera.z*now.d/anchor.d,now.x-r.left,now.y-r.top);
+   }else{
+    cancelAnimationFrame(frameId);frameId=requestAnimationFrame(layout);
+   }
+   anchor=now;
+  };
+  const end=e=>{
+   pointers.delete(e.pointerId);anchor=gesture();
+   if(!anchor){dragging=false;glass.classList.remove('grabbing')}
+  };
+  glass.onpointerup=glass.onpointercancel=end;
+  glass.onpointerleave=e=>{if(!glass.hasPointerCapture(e.pointerId))end(e)};
+  glass.ondblclick=e=>{
+   if(e.target.closest('button'))return;
+   const r=glass.getBoundingClientRect();scale(camera.z*1.8,e.clientX-r.left,e.clientY-r.top);
+  };
+  if(window.ResizeObserver){
+   observer=new ResizeObserver(()=>{if(glass.clientWidth!==viewport?.w||glass.clientHeight!==viewport?.h)layout()});observer.observe(glass);
+  }
+  drawLand();select(selected);
+  if(changed&&byId('country').value&&europe.length===items.length)frame(items,true);
  };
 })();
