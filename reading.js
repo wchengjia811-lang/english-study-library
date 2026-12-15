@@ -73,7 +73,7 @@ const published=()=>editions.filter(i=>dateOf(i)<=issueDay).sort((a,b)=>dateOf(b
 let collection=published(), items=[...collection,...writing];
 const findItem=id=>items.find(i=>i.id===id), media=window.peaLocalImages||{};
 const covers={
- "nikko-cedars":{name:"A Japanese Idyll",art:"nikko-cover.webp",intro:"水从屋下流过，鸟在窗外啁啾。1878 年的初夏，伊莎贝拉·伯德住进日本日光的一户人家。房间美得让她有点犯愁。"},
+ "nikko-cedars":{name:"A Japanese Idyll",art:"nikko-river.webp",intro:"水从屋下流过，鸟在窗外啁啾。1878 年的初夏，伊莎贝拉·伯德住进日本日光的一户人家。房间美得让她有点犯愁。"},
  "clovelly-sea":{name:"The Sound of the Sea",art:"assets/travel/clovelly-art.webp",intro:"浪花的白沫可以画，海的声音呢？跟随奈特走进英格兰的小渔港，听一场从黄昏到深夜的潮汐。"},
  "azay-le-rideau":{name:"Azay-le-Rideau",art:"azay-cover.webp",intro:"亨利·詹姆斯到法国小城看城堡，却先花了笔墨写一顿早饭。跟着他慢慢走，看看水面怎样托起一座城堡。"},
  "hallstatt-lake-village":{name:"Hallstatt",art:"hallstatt-cover.webp",intro:"湖水、山坡、紧贴岸边的房屋。一座被无数镜头拍过的村庄，怎样应对慕名而来的游客？"},
@@ -129,10 +129,10 @@ function meta(item,place=false){
  return `<div class="meta"><span>${icon('pin',16)}${safe(first)}</span><span>${icon("clock",16)}${item.minutes} 分钟</span><span>${icon("levels",16)}${safe(levelOf(item))}</span></div>`;
 }
 function card(i,index){
- const state=progress[i.id], tag=state?.done?'已读完':state?'读到第 '+(state.page+1)+' 节':'';
+ const state=progress[i.id], spot=state&&!state.done&&window.heldPlace?.(i), tag=spot?"读到第 "+(spot.index+1)+" 段":state?.done?'已读完':state?'读到第 '+(state.page+1)+' 节':'';
  return `<article class="cover-card"><a href="${pathOf(i)}" aria-label="${safe(i.title)}">
   <div class="card-image">${picture(i.cover,city(i),index<3?'near':false)}<span class="place-label"><span lang="en">${safe(i.english.split(" · ")[0])}</span><b>${safe(city(i))}</b></span>${tag?`<span class="tag">${tag}</span>`:''}</div>
-  <div class="card-text"><div class="card-line">${meta(i)}<time datetime="${dateOf(i)}">${dateOf(i).slice(5).replace('-',' / ')}</time></div><h3><span class="list-city">${safe(city(i))} · </span>${safe(headline(i))}</h3><p lang="en">${safe(i.english.split(' · ')[0])}</p></div></a>${mark(i)}</article>`;
+  <div class="card-text"><div class="card-line">${meta(i)}<time datetime="${dateOf(i)}">${dateOf(i).slice(5).replace('-',' / ')}</time></div><h3><span class="list-city">${safe(city(i))} · </span>${safe(headline(i))}</h3><p lang="en">${safe(i.english.split(' · ')[0])}</p>${window.peaClues?.[i.id]?.hook?`<div class="card-hook">${safe(peaClues[i.id].hook)}</div>`:""}</div></a>${mark(i)}</article>`;
 }
 function renderDaily(){
  const choices=featured(),item=choices[slide]||choices[0],day=dateOf(item);
@@ -145,7 +145,7 @@ function renderDaily(){
  byId('daily-read').dataset.town=item.id;
  byId('daily-read').classList.toggle('print-cover',!!art);
  byId('daily-read').innerHTML=`<a class="feature-art ${art?'watercolour':''}" href="${pathOf(item)}" aria-label="打开${safe(item.title)}">
- ${picture(art||item.cover,art?city(item)+'水彩插画，AI 辅助创作':city(item),true)}</a>
+ ${picture(art||item.cover,art?city(item)+'旅行插画，AI 辅助创作':city(item),true)}</a>
  <div class="postal" aria-hidden="true">${window.townSeal?.(item,'feature')||''}<svg class="waves" viewBox="0 0 95 44" fill="none" stroke="currentColor" stroke-width="1.6">${[5,14,23,32].map(y=>'<path d="M1 '+y+'q12 7 24 0t24 0 24 0 22 0"/>').join('')}</svg></div>
  <div class="lead">
  <div class="issue"><strong>${icon(slide?'book':'sun',17)} ${slide?'编辑选读':day===today?'今日精读':'最新精读'}</strong><time datetime="${day}">${dateline}</time></div>
@@ -162,14 +162,15 @@ function renderDaily(){
     daily.querySelector('[data-step="'+step+'"]').focus({preventScroll:true});
   });
  }
- const recent=recentItems(false)[0];
- byId("resume").hidden=!recent;
- byId("resume").innerHTML=recent?`<a href="${pathOf(recent)}">${icon('book')} <b>继续上次阅读</b> <span>${safe(recent.title)}</span><small>第 ${progress[recent.id].page+1} 节</small>${icon("right")}</a>`:"";
+ window.prepareIssue?.(item,choices,slide);
+ window.placeBookmark?.();
 }
 function renderShelf(){
  const country=byId('country').value, level=byId('level').value;
  const matches=collection.filter(i=>(!country||i.country===country)&&(!level||levelOf(i)===level)&&
   (shelfMode==='all'||shelfMode==='short'&&i.minutes<=5||shelfMode==='long'&&i.minutes>5||shelfMode==='unread'&&!progress[i.id]));
+ if(byId('book-count'))byId('book-count').textContent=matches.length;
+ if(window.arrangeBooks&&!country&&!level&&shelfMode==='all'&&!mapMode)arrangeBooks(matches);
  const available=!!(window.renderPeaAtlas&&window.peaLand&&window.peaLocations);
  const showMap=mapMode&&available&&!!matches.length;
  byId("as-map").hidden=!available;
@@ -239,8 +240,12 @@ function renderStudy(){
  const clips=Object.entries(saved.clips||{}).filter(([,c])=>findItem(c.id)).sort((a,b)=>b[1].time-a[1].time);
  const tabs=[['current','在读 '+current.length],['saved','收藏 '+books.length],['words','摘录 '+(words.length+clips.length)],['done','已读 '+done.length]];
  byId('summary').textContent=done.length?`已经读完 ${done.length} 篇游记，走过 ${new Set(done.map(i=>i.country)).size} 个国家。`:'读到哪一段，就从哪一段继续。';
+ const answered=collection.filter(i=>saved.answers?.[i.id]&&window.peaClues?.[i.id]);
+ if(answered.length&&window.answerShelf)tabs.push(['answers','读后题 '+answered.length]);
+ else if(studyTab==='answers')studyTab='current';
  filters('study-tabs',tabs,studyTab,v=>{studyTab=v;renderStudy()});
  const el=byId('study-list');
+ if(studyTab==='answers'){answerShelf(el,answered);return}
  if(studyTab==='words'&&(words.length||clips.length)){
   const clipHref=c=>pathOf(findItem(c.id))+(c.key?'/'+encodeURIComponent(c.key):'');
   el.innerHTML=`<div class="twin word-tools"><p>${clips.length} 条原文 · ${words.length} 个表达</p><button id="practice" class="primary">开始复习</button><button id="export-words" class="border">${icon('copy',16)}复制为 Markdown</button></div>`+
@@ -253,7 +258,7 @@ function renderStudy(){
    if(!confirm("从书房移除这条摘录？"))return;
    delete saved.clips[b.dataset.drop];flush();renderStudy();
   });
-  window.reviewDeck?.(words,clips);
+  window.reviewDeck?.(words,clips);window.clipCards?.(el,clips);
   byId("export-words").onclick=()=>copy([...clips.map(([,c])=>`> ${c.text}\n\n[${findItem(c.id).title}](${location.origin+location.pathname+clipHref(c)})\n`),...words.map(k=>{const w=termInfo(k);return `- **${w.term}**　${w.meaning}\n  [${w.title}](${location.origin+location.pathname+w.href})`})].join('\n'));
   return;
  }
@@ -399,6 +404,7 @@ function renderEdition(item,targetKey,quick) {
  const sections=[];let n=0;
  const blocks=item.blocks.map((b,index)=>b.text?{...b,index,key:paragraphKey(b),translation:translations[n++]}:b);
  for(let i=0;i<blocks.length;i+=sectionSize)sections.push(blocks.slice(i,i+sectionSize));
+ if(sections.length>1&&!sections.at(-1).some(b=>b.text))sections[sections.length-2].push(...sections.pop());
  const mentions=(highlight?.glossary||[]).map(([word,meaning])=>({word,meaning,index:blocks.findIndex(b=>b.text?.includes(word))}));
  const book=byId("reader");
  const paragraphHTML=block=>{
@@ -431,7 +437,7 @@ function renderEdition(item,targetKey,quick) {
  <p>${imageCredits(imageText(item,item.background||guide?.background||""))}</p>
  ${media[item.cover]?'<p>配图采用维基共享资源等比缩略图，本站转为 WebP 格式。图片署名和许可见图注。</p>':''}
  ${item.id==='poppi-full'?'<p>插图作者 Lucy Du Bois-Reymond</p>':''}
- ${covers[item.id]?.art?'<p>书架封面为本站借助 AI 创作的水彩插画，正文配图信息见图注。</p>':''}</div></details>
+ ${covers[item.id]?.art?'<p>封面为本站借助 AI 创作的旅行插画，并非历史照片。正文配图的来源与许可见图注。</p>':''}</div></details>
  ${quick?`<p class="quick-note">${safe(highlight?.recommendation||item.intro)} <a href="#read/${item.id}/start">从头读起</a></p>`:''}</header>
  ${toolbar(item,sections)}
  <div class="reading-layout"><div><div id="passage">${sections.map((s,i)=>`<section class="prose" data-section="${i}" hidden>
@@ -450,7 +456,7 @@ function renderEdition(item,targetKey,quick) {
  const lastPlace=saved.places?.[item.id];
  const resume=!targetKey&&!existing?.done&&existing&&lastPlace?.page===existing.page&&lastPlace.page>=0;
  const target=blocks.find(b=>b.key&&b.key===(targetKey||(resume?lastPlace.key:'')));
- let page=target?Math.floor(target.index/sectionSize):targetKey==='start'||existing?.done?0:Math.min(last,Math.max(0,existing?.page||0));
+ let page=targetKey==='question'?last:target?Math.floor(target.index/sectionSize):targetKey==='start'||existing?.done?0:Math.min(last,Math.max(0,existing?.page||0));
  let active=null;
  function showContext(block){
   if(!block||active===block.key||byId('reading-notes').open)return;
@@ -476,6 +482,7 @@ function renderEdition(item,targetKey,quick) {
  book.querySelectorAll('.piece').forEach(p=>p.addEventListener('click',()=>showContext(group(p.dataset.id))));
  let lastRecorded=null;
  function rememberBlock(k){
+   if(awaitingProgress||progress[item.id]?.page!==page||k!==active)return;
    if(!k||k===lastRecorded||progress[item.id]?.done)return;
    const b=group(k);if(!b||Math.floor(b.index/sectionSize)!==page)return;
    lastRecorded=k;
@@ -495,7 +502,7 @@ function renderEdition(item,targetKey,quick) {
   byId('read-position').textContent=full.checked?'全文':`第 ${page+1} / ${pages.length} 节`;
   const done=byId('read-done');done.hidden=!full.checked&&page!==last;
   byId('reader').querySelector('.next-story').hidden=done.hidden;
-  if(done.hidden)byId('finish-stamp').hidden=true;else window.markFinish?.(item);
+  if(done.hidden)byId('finish-stamp').hidden=true;else {window.markFinish?.(item);window.printAtFinish?.(item)}
   done.innerHTML=icon('check',17)+(progress[item.id]?.done?'已读完':'标记读完');
   done.title=progress[item.id]?.done?'取消已读，移回在读':'标记读完';
   done.setAttribute('aria-pressed',String(!!progress[item.id]?.done));
@@ -526,7 +533,7 @@ function renderEdition(item,targetKey,quick) {
  function track(){
   raf=0;if(!book.isConnected||book.hidden)return;
   const visible=list.filter(p=>!p.closest('[hidden]'));
-  const current=visible.filter(p=>p.getBoundingClientRect().top<innerHeight*.4).pop()||visible[0];
+  const current=window.ribbonPoint?.()||visible.filter(p=>p.getBoundingClientRect().top<innerHeight*.4).pop()||visible[0];
   if(current&&!byId('reading-notes').open&&!book.querySelector('.paragraph-sidebar:focus-within')){
     const visibleBlock=group(current.dataset.id);
     showContext(visibleBlock);
@@ -548,7 +555,10 @@ function renderEdition(item,targetKey,quick) {
  }
  const onscroll=()=>{if(!raf)raf=requestAnimationFrame(track)};
  window.addEventListener('scroll',onscroll,{passive:true});onscroll();
- cleanReader=()=>{window.removeEventListener('scroll',onscroll);cancelAnimationFrame(raf);clearTimeout(saveTimer);clearTimeout(placeTimer)};
+ cleanReader=()=>{window.closeRibbon?.();window.releaseQuestion?.();window.removeEventListener('scroll',onscroll);cancelAnimationFrame(raf);clearTimeout(saveTimer);clearTimeout(placeTimer)};
+ window.bindRibbon?.(item,{rememberBlock,show:key=>showContext(group(key))});
+ const question=window.askReader?.(item,{last,change,show:key=>showContext(group(key))});
+ if(question&&targetKey==='question')return question;
  if(resume&&target&&first()?.key===target.key&&page===0)return null;
  return target&&byId('paragraph-'+target.key);
 }
@@ -648,7 +658,7 @@ window.peaReadingProgress={
    awaitingProgress=loading;
    const sameReader=user===(id||'member')&&!byId('reader').hidden;
    user=id||"member";progress=entries;syncProgress=save;saved=get(shelfKey());
-   if(sameReader&&((typeof voice!=="undefined"&&voice)||byId('reading-notes').open||byId('reader').querySelector('details[open]')||byId('show-full')?.checked))return;
+   if(sameReader&&(byId('cadence')?.open||byId('paragraph-map')?.open||byId('mailroom')?.open||(typeof voice!=="undefined"&&voice)||byId('reading-notes').open||byId('reader').querySelector('details[open]')||byId('show-full')?.checked))return;
    connecting=true;route();connecting=false;
  },
  disconnect(){
@@ -661,6 +671,7 @@ let routeVersion=0;
 function route(){
  const hash=location.hash;
  if(hash==="#main")return;
+ window.closeCadence?.();window.closeMail?.();
  if(byId("flash").open)byId("flash").close();
  if(hash==="#read/mechelen"){location.replace("#read/malines-full");return}
  const [kind,id,key,mode]=hash.split("/");
@@ -722,6 +733,7 @@ function route(){
    }
    bindTerms(item);
    if(typeof setupPlayer==='function')setupPlayer(item);else{document.querySelectorAll('[data-say],#speak-selection').forEach(b=>b.hidden=true)}
+   window.bindCadence?.(item);
    const bar=r.querySelector('.reading-bar'), prior=cleanReader;
    const updateBar=()=>bar.classList.toggle('pinned',bar.getBoundingClientRect().top<=1);
    window.addEventListener('scroll',updateBar,{passive:true});updateBar();
@@ -775,6 +787,7 @@ function updateSelectionLookup() {
   const text=selection.toString().trim().replace(/\s+/g," ");
   const key=paragraph.closest('.piece')?.dataset.id||paragraph.id.replace(/^essay-/,'');
   selectionClip={text,id:location.hash.split('/')[1],key,time:Date.now()};
+  byId('make-card').hidden=!paragraph.closest('.piece')||!window.showMail;
   byId("lookup-text").textContent = query;
   byId("lookup-dictionary").href = "https://dictionary.cambridge.org/search/english-chinese-simplified/direct/?q=" + encodeURIComponent(query);
   byId("lookup-background").href = "https://zh.wikipedia.org/w/index.php?search=" + encodeURIComponent(query);
@@ -790,6 +803,7 @@ byId('collect').onclick=()=>{
  if(flush())toast('已存入我的书房 · 摘录');
  lookupBar.hidden=true;window.getSelection()?.removeAllRanges();selectionClip=null;
 };
+byId('make-card').onclick=()=>{if(selectionClip)window.showMail?.(selectionClip);lookupBar.hidden=true};
 const lookupQuery = byId("lookup-query");
 byId("lookup-form").onsubmit = (event) => {
   lookupQuery.value = lookupQuery.value.trim();

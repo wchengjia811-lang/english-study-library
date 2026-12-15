@@ -13,6 +13,9 @@
   <link rel="stylesheet" href="world.css?v=dec15">
   <link rel="stylesheet" href="folio.css?v=post1">
   <link rel="stylesheet" href="writing-practice.css?v=post1">
+  <link rel="stylesheet" href="edition.css?v=ink1">
+  <link rel="stylesheet" href="cadence.css?v=ink1">
+  <link rel="stylesheet" href="ribbon.css?v=ink1">
   <script src="cover-previews.js?v=atlas1" defer></script>
   <!-- After adding a reading source, run node build-library.cjs and publish the updated index, catalog, books, articles, sitemap and RSS feed together. -->
   <script src="catalog.js?v=dc45374f7206" defer></script>
@@ -28,7 +31,12 @@
   <script src="word-help.js?v=post1" defer></script>
   <script src="writing-practice.js?v=post1" defer></script>
   <script src="folio.js?v=post1" defer></script>
-  <script src="reading.js?v=post1" defer></script>
+  <script src="clues.js?v=ink1" defer></script>
+  <script src="edition.js?v=ink1" defer></script>
+  <script src="cadence.js?v=ink1" defer></script>
+  <script src="ribbon.js?v=ink1" defer></script>
+  <script src="souvenir.js?v=ink1" defer></script>
+  <script src="reading.js?v=ink1" defer></script>
   <script type="module" src="reading-sync.js?v=listen2"></script>
   <script type="module">
     // A dropped module request should not leave the account button unresponsive.
@@ -70,7 +78,7 @@
 <body>
   <a class="skip" href="#main">跳到正文</a>
   <header class="masthead"><div class="nav-wrap">
-    <a class="brand" href="#home" aria-label="豌豆尖英语首页"><svg class="logo" width="40" height="40" viewBox="0 0 44 44" fill="currentColor" aria-hidden="true"><path d="M2 14Q14 14 20.5 21V39Q13 33 2 33ZM42 14Q30 14 23.5 21V39Q31 33 42 33Z"/><path d="M22.1 17C21.2 8 27 2.8 36.3 3.1C36 11.1 31 16.6 22.1 17ZM19.3 15C13 15 9.2 11.6 8 6C14 5.1 19 8.7 19.3 15Z"/></svg><span>豌豆尖英语<small>PEA ENGLISH</small></span></a>
+    <a class="brand" href="#home" aria-label="豌豆尖英语首页"><svg class="logo" width="40" height="40" viewBox="0 0 44 44" fill="currentColor" aria-hidden="true"><path d="M1 14Q10 13 20.8 21.5V39Q11 32 1 33ZM43 14Q34 13 23.2 21.5V39Q33 32 43 33Z"/><path d="M21 16Q10 16 9 5Q19 5 21 16ZM23 16Q24 3 37 2Q37 14 23 16Z" fill="#346999"/><path stroke="var(--paper)" stroke-width="1.7" d="M4 29Q12 29 21 35M40 29Q32 29 23 35" fill="none"/><path d="M22.1 17C21.2 8 27 2.8 36.3 3.1C36 11.1 31 16.6 22.1 17ZM19.3 15C13 15 9.2 11.6 8 6C14 5.1 19 8.7 19.3 15Z"/></svg><span>豌豆尖英语<small>PEA ENGLISH</small></span></a>
     <nav aria-label="主导航"><a id="travel-link" href="#home">旅行精读</a><a id="trips-link" href="#trips">主题路线</a><a id="writing-link" href="#writing">Simon 写作</a><a id="study-link" href="#study">我的书房</a></nav>
     <div class="actions">
       <button id="search-open" class="icon" type="button" data-icon="search" title="搜索全站 (Ctrl / ⌘ + K)" aria-label="搜索全站"><span>搜索</span><kbd>Ctrl K</kbd></button>
@@ -117,7 +125,7 @@
 <a href="articles/poppi-full.html"><b>波皮｜托斯卡纳山脊上的城堡</b><span>意大利 · 23 分钟</span></a></div></section><!-- plain:end --></section>
       <div id="resume" hidden></div>
       <section id="library" aria-label="旅行书架">
-        <div class="library-head"><h2>旅行书架</h2>
+        <div class="library-head"><h2>旅行书架<small id="book-count"></small></h2>
           <div id="filters" class="filters" aria-label="按阅读时间筛选"></div>
           <div class="shelf-settings">
             <button class="select-wrap atlas-toggle" id="as-map" aria-pressed="false" aria-controls="atlas" data-icon="map">地图</button>
@@ -224,6 +232,7 @@
   <aside id="selection-lookup" class="selection-lookup" aria-label="选中文字查询" hidden>
     <strong id="lookup-text" lang="en"></strong>
     <button id="collect" data-icon="bookmark" type="button">摘录</button>
+    <button type="button" id="make-card" hidden>明信片</button>
     <button id="speak-selection" data-icon="sound" type="button">朗读</button>
     <button id="show-translation" type="button" hidden>看段译</button>
     <a id="lookup-dictionary" target="_blank" rel="noopener noreferrer">查词</a>
