@@ -308,7 +308,8 @@ window.renderPeaAtlas=(()=>{
    const preview=i.english.split(' · ')[0].replace('Poppi and Counts Guidi','Poppi').replace(/ \(.+\)$/,'');
    const text=covers[i.id]?.intro||i.intro;
    const tiny=window.peaShelfImages?.[imageUrl(i.cover)],blur=window.peaPreviews?.[imageUrl(i.cover)];
-   const print=tiny?`${blur?'<span aria-hidden="true" class="preview" style="background-image:url(data:image/webp;base64,'+blur+')"></span>':''}<img decoding="async" fetchpriority="high" src="${safe(tiny)}" data-backup="${safe(imageUrl(i.cover))}" alt="${safe(city(i))}">`:picture(i.cover,city(i),true);
+   const art=covers[i.id]?.art;
+   const print=art?picture(art,city(i)+'旅行油画，AI 辅助创作',true):tiny?`${blur?'<span aria-hidden="true" class="preview" style="background-image:url(data:image/webp;base64,'+blur+')"></span>':''}<img decoding="async" fetchpriority="high" src="${safe(tiny)}" data-backup="${safe(imageUrl(i.cover))}" alt="${safe(city(i))}">`:picture(i.cover,city(i),true);
    story.innerHTML=`<a class="atlas-story-link" href="${pathOf(i)}">
      <div class="atlas-photo">${print}<div class="atlas-inscription"><span lang="en" class="${preview.length>17?'long':''}">${safe(preview)}</span><small>${coordText(i)}</small></div></div>
      <div class="atlas-excerpt"><div class="meta"><span>${icon('clock',15)}${i.minutes} 分钟</span><span>${icon('levels',15)}${safe(levelOf(i))}</span><span class="atlas-status ${status}">${labels[status]}</span></div>
@@ -1807,6 +1808,7 @@ const published=()=>editions.filter(i=>dateOf(i)<=issueDay).sort((a,b)=>dateOf(b
 let collection=published(), items=[...collection,...writing];
 const findItem=id=>items.find(i=>i.id===id), media=window.peaLocalImages||{};
 const covers={
+ "hilo-gloaming":{name:"Hilo · After the Rain",art:"assets/travel/hilo-oil.webp",intro:"雨停了，棕榈林沙沙作响，游廊下亮起暖灯。跟随伊莎贝拉·伯德，走进暮色里的夏威夷小城。"},
  "nikko-cedars":{name:"A Japanese Idyll",art:"nikko-river.webp",intro:"水从屋下流过，鸟在窗外啁啾。1878 年的初夏，伊莎贝拉·伯德住进日本日光的一户人家。房间美得让她有点犯愁。"},
  "clovelly-sea":{name:"The Sound of the Sea",art:"assets/travel/clovelly-art.webp",intro:"浪花的白沫可以画，海的声音呢？跟随奈特走进英格兰的小渔港，听一场从黄昏到深夜的潮汐。"},
  "azay-le-rideau":{name:"Azay-le-Rideau",art:"azay-cover.webp",intro:"亨利·詹姆斯到法国小城看城堡，却先花了笔墨写一顿早饭。跟着他慢慢走，看看水面怎样托起一座城堡。"},

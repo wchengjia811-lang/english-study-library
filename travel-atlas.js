@@ -215,7 +215,8 @@ window.renderPeaAtlas=(()=>{
    const preview=i.english.split(' · ')[0].replace('Poppi and Counts Guidi','Poppi').replace(/ \(.+\)$/,'');
    const text=covers[i.id]?.intro||i.intro;
    const tiny=window.peaShelfImages?.[imageUrl(i.cover)],blur=window.peaPreviews?.[imageUrl(i.cover)];
-   const print=tiny?`${blur?'<span aria-hidden="true" class="preview" style="background-image:url(data:image/webp;base64,'+blur+')"></span>':''}<img decoding="async" fetchpriority="high" src="${safe(tiny)}" data-backup="${safe(imageUrl(i.cover))}" alt="${safe(city(i))}">`:picture(i.cover,city(i),true);
+   const art=covers[i.id]?.art;
+   const print=art?picture(art,city(i)+'旅行油画，AI 辅助创作',true):tiny?`${blur?'<span aria-hidden="true" class="preview" style="background-image:url(data:image/webp;base64,'+blur+')"></span>':''}<img decoding="async" fetchpriority="high" src="${safe(tiny)}" data-backup="${safe(imageUrl(i.cover))}" alt="${safe(city(i))}">`:picture(i.cover,city(i),true);
    story.innerHTML=`<a class="atlas-story-link" href="${pathOf(i)}">
      <div class="atlas-photo">${print}<div class="atlas-inscription"><span lang="en" class="${preview.length>17?'long':''}">${safe(preview)}</span><small>${coordText(i)}</small></div></div>
      <div class="atlas-excerpt"><div class="meta"><span>${icon('clock',15)}${i.minutes} 分钟</span><span>${icon('levels',15)}${safe(levelOf(i))}</span><span class="atlas-status ${status}">${labels[status]}</span></div>
