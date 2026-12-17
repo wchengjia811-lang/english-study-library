@@ -1,5 +1,6 @@
 // Scaled versions of the photos credited in their respective stories.
 window.peaShelfImages={
+  "assets/travel/kaikoura.webp": "assets/shelf/kaikoura-coast.webp",
   "assets/travel/hilo-bay.webp": "assets/shelf/hilo-gloaming.webp",
  "assets/travel/28288-image4.jpg": "assets/shelf/malines-full.webp",
  "assets/travel/28288-image29.jpg": "assets/shelf/oudenaarde-full.webp",

@@ -60,7 +60,7 @@ window.renderPeaAtlas=(()=>{
   const key=items.map(i=>i.id).join(',');
   const changed=key!==signature;signature=key;
   if(!europe.length)scope='world';
-  else if(changed)scope=europe.length>=items.length/2?'europe':'world';
+  else if(changed)scope=europe.length===items.length?'europe':'world';
   const world=()=>scope==='world';
   const region=()=>world()?items:europe;
   if(changed||!camera)camera=original(world());
@@ -156,7 +156,8 @@ window.renderPeaAtlas=(()=>{
     else if(a.length>4&&a.every(i=>i.country==='比利时'||i.country==='法国'))group.name='法比边境';
     else if(a.includes(selected))group.name=city(selected);
    }
-   const reserved=[[0,0,viewport.tools,56],[w-62,0,w,78],[0,h-(w<510?43:62),viewport.legend,h],[w-(w<510?43:62),h-140,w,h]];
+   const zoomBounds=overview?[w-134,h-78,w,h]:[w-(w<510?43:62),h-140,w,h];
+   const reserved=[[0,0,viewport.tools,56],[w-62,0,w,78],[0,h-(w<510?43:62),viewport.legend,h],zoomBounds];
    labelPins(groups,w,h,selected,reserved);
    const previous=pins.contains(document.activeElement)?document.activeElement.dataset.town:null;
    pins.innerHTML=groups.map(({x,y,members,name,tag},j)=>{
@@ -166,15 +167,20 @@ window.renderPeaAtlas=(()=>{
     const hint=multi?'查看附近 '+members.length+' 篇游记，'+title:lead.country+' · '+title+'，'+labels[status];
     const symbol=multi?members.length:status==='done'?icon('check',11):'';
     const showPhoto=overview&&groups.length<=5;
-    const caption=showPhoto&&name?`<b class="atlas-caption">${safe(name)}${multi?' · '+members.length+' 篇':''}</b>`:
+    // The islands near the date line need label space without moving the map coordinates.
+    const inset=Math.min(39,w/2);
+    const offset=showPhoto?clamp(x,inset,w-inset)-x:0;
+    const nearBelow=groups.some(p=>p.y>y&&p.y-y<102&&Math.abs(p.x-x)<58);
+    const dock=showPhoto&&x>w-134&&(y>h-118||nearBelow);
+    const caption=showPhoto&&name?`<b class="atlas-caption${dock?' docked':''}">${safe(name)}${multi?' · '+members.length+' 篇':''}</b>`:
       tag?`<b class="atlas-label" style="--lx:${tag.x}px;--ly:${tag.y}px">${safe(name)}</b>`:'';
-    return `<button class="atlas-pin ${multi?'bunch':status} ${showPhoto?'photo-pin':''}" data-cluster="${j}" data-town="${safe(lead.id)}" style="left:${x}px;top:${y}px" aria-pressed="${active}" title="${safe(title)}" aria-label="${safe(hint)}">${showPhoto?' <span class="pin-photo">'+shelfPhoto(lead.cover)+'</span>':'<i>'+symbol+'</i>'}${caption}</button>`;
+    return `<button class="atlas-pin ${multi?'bunch':status} ${showPhoto?'photo-pin':''}" data-cluster="${j}" data-town="${safe(lead.id)}" style="left:${x}px;top:${y}px;--nudge:${offset}px" aria-pressed="${active}" title="${safe(title)}" aria-label="${safe(hint)}">${showPhoto?' <span class="pin-photo">'+shelfPhoto(lead.cover)+'</span>':'<i>'+symbol+'</i>'}${caption}</button>`;
    }).join('');
    if(previous)pins.querySelector('[data-town="'+CSS.escape(previous)+'"]')?.focus({preventScroll:true});
   }
   function layout(){
    if(!glass.isConnected||!glass.clientWidth)return;
-   const w=glass.clientWidth,h=glass.clientHeight;
+   const {width:w,height:h}=glass.getBoundingClientRect();
    viewport={w,h,tools:chart.querySelector('.atlas-tools').offsetWidth+20,legend:chart.querySelector('.atlas-key').offsetWidth+16};
    const home=original(world()),z=camera.z;
    const baseW=world()?1980:Math.max(w<510?956:900,Math.min(1120,w/h*624));
@@ -333,7 +339,7 @@ window.renderPeaAtlas=(()=>{
    const r=glass.getBoundingClientRect();scale(camera.z*1.8,e.clientX-r.left,e.clientY-r.top);
   };
   if(window.ResizeObserver){
-   observer=new ResizeObserver(()=>{if(glass.clientWidth!==viewport?.w||glass.clientHeight!==viewport?.h)layout()});observer.observe(glass);
+   observer=new ResizeObserver(()=>{layout()});observer.observe(glass);
   }
   drawLand();select(selected);
   if(changed&&byId('country').value&&europe.length===items.length)frame(items,true);

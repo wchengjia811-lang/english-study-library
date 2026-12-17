@@ -885,6 +885,20 @@ dialog [role=status]{font-size:13px;color:var(--muted)}
  #atlas .atlas-switch{margin-bottom:14px}
 }
 
+/* Keep the world pin targets in place and make room for Pacific coast labels. */
+.wide-atlas:not(.atlas-deep) .atlas-zoom{flex-direction:row;bottom:20px}
+.wide-atlas:not(.atlas-deep) .atlas-zoom button+button{border-top:0;border-left:1px solid var(--line)}
+.photo-pin .atlas-caption{left:calc(50% + var(--nudge,0px))}
+.photo-pin .atlas-caption.docked{left:auto;right:calc(50% + 20px);top:calc(50% + 10px);transform:translateY(-50%)}
+.photo-pin .pin-photo{translate:calc(var(--nudge,0px) * .5) 0}
+@media(max-width:360px){
+ .photo-pin .atlas-caption.docked{right:calc(50% + 10px);top:calc(50% + 13px)}
+ .wide-atlas .atlas-caption{padding-inline:7px}
+}
+@media(max-width:600px){
+ .wide-atlas:not(.atlas-deep) .atlas-zoom{bottom:16px}
+}
+
 /* folio.css */
 /* The illustrated travel journal */
 :root {--depth:#153759;--marine:#275583;--honey:#aa622e;--page-rule:#e4e4df}
