@@ -30,7 +30,7 @@ const titles=window.peaWriting.map(({id,title})=>({id,title}));
 // Only the catalog changes on a normal publishing day. Merge scripts in the
 // order in which they used to run. Keep the account module separate and optional.
 const join=(files,glue)=>files.map(f=>'/* '+f+' */\n'+fs.readFileSync(f,'utf8').replace(/\r\n/g,'\n')).join(glue);
-const scriptFiles=['library','atlas-land','world-land','travel-atlas','study-tools','narrator',
+const scriptFiles=['library','atlas-land','world-land','globe-canvas','globe-view','travel-atlas','study-tools','narrator',
  'word-help','writing-practice','folio','edition','cadence','ribbon','souvenir','reading'];
 const styleFiles=['reading','world','folio','writing-practice','edition','cadence','ribbon'];
 const ui=join(scriptFiles.map(f=>f+'.js'),'\n;\n');
