@@ -41,4 +41,5 @@ window.peaLocations = {
   'nikko-cedars': [139.698, 36.720], // Nikkō-shi · Q235753 · https://www.wikidata.org/wiki/Q235753#P625
   'hilo-gloaming': [-155.085833, 19.705556], // Hilo · Q216258 · https://www.wikidata.org/wiki/Q216258#P625
   'kaikoura-coast': [173.6833, -42.4167], // Kaikōura · https://en.wikivoyage.org/wiki/Kaikoura
+  'paraty-tide': [-44.714722, -23.219444], // Paraty · https://en.wikivoyage.org/wiki/Paraty
 };

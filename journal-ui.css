@@ -1020,6 +1020,16 @@ dialog [role=status]{font-size:13px;color:var(--muted)}
  @keyframes atlas-route{from{stroke-dashoffset:40}to{stroke-dashoffset:0}}
 }
 
+/* Keep Europe’s group label clear of the South Atlantic pin at a narrow map width. */
+@container (max-width:530px){
+ .wide-atlas .photo-pin .pin-photo{
+  --photo-width:clamp(32px,22cqi - 37px,45px);
+  width:var(--photo-width);height:var(--photo-width);
+  bottom:calc(17px + var(--photo-width) * .2071)
+ }
+ .wide-atlas .bunch.photo-pin .atlas-caption{top:calc(50% + 17px)}
+}
+
 /* folio.css */
 /* The illustrated travel journal */
 :root {--depth:#153759;--marine:#275583;--honey:#aa622e;--page-rule:#e4e4df}
