@@ -13,7 +13,7 @@
     return { key:last.key, index:ids.filter(i=>i<block).length, total:ids.length, href:pathOf(item)+'/'+last.key };
   };
 
-  window.bindRibbon = (item,{rememberBlock,show}) => {
+  window.bindRibbon = (item,{initial,rememberBlock,show}) => {
     window.closeRibbon();
     const body=byId('passage');
     if(!body || item.task)return;
@@ -24,10 +24,8 @@
     const current=()=>body.querySelector('.piece.current')||pieces[0];
     const buttons=[], bar=byId('reader').querySelector('.reading-bar');
     const pageOf=piece=>piece.closest('[data-section]').dataset.section;
-    const shelf=window.heldPlace(item);
-    const exact=direct && shelf?.key===direct;
-    let pin=(direct || shelf?.key)===current().dataset.id ? current() : null;
-    let y, modal, observer, last=-1, delay;
+    let pin=(initial || direct)===current().dataset.id ? current() : null;
+    let y, modal, observer, last=-1;
     queueMicrotask(()=>y=scrollY);
     window.ribbonPoint=()=>{
       if(pin && (pin.closest('[hidden]') || Math.abs(scrollY-y)>48))pin=null;
@@ -48,11 +46,6 @@
         b.setAttribute('aria-label',`段落导航，当前第 ${index+1} 段，共 ${pieces.length} 段`);
       }
       if(modal?.open)highlight(index);
-      if(exact){ // A resume link contains the initial anchor. Continue to follow the reader.
-        clearTimeout(delay);
-        const piece=pieces[index];
-        delay=setTimeout(()=>{if(owner===shelfKey() && current()===piece)rememberBlock(piece.dataset.id)},690);
-      }
     }
     function jump(index){
       const piece=pieces[index], text=piece.querySelector('p[lang=en]');
@@ -146,7 +139,6 @@
     observer.observe(body,{subtree:true,attributes:true,attributeFilter:['class']});
     update();
     dispose=()=>{
-      clearTimeout(delay);
       body.removeEventListener('click',clicked);
       body.removeEventListener('focusin',refocus);
       observer.disconnect();

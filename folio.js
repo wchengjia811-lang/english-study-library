@@ -1,5 +1,12 @@
 // Reading paths reference existing articles, so progress also works outside a path.
 const folioTrips=[
+ {slug:'ports',name:'四座海港，四种日常',en:'Life by the water',art:'kaikoura-coast',motif:0,atlas:true,
+  note:'从加拿大到新西兰，沿着码头、石街和小巷走一圈。读完四篇短文，试着用一个英文细节写出海边的生活。',
+  stops:[['lunenburg-dime','在码头认一认硬币上的帆船'],['paraty-tide','看商家怎样架起一座临时小桥'],['lamu-lanes','在窄巷里找一盏夜行的灯'],['kaikoura-coast','看公路和铁路怎样挤进山海之间']]},
+ {slug:'writers',name:'跟着作家去旅行',en:'Through a writer’s eyes',art:'hilo-gloaming',motif:3,atlas:true,
+  note:'一顿早饭、一张湿报纸、一枝樱花、一声脚步。跟三位旅行作家读四座小城，看看他们怎样从小事起笔。',
+  stops:[['azay-le-rideau','亨利·詹姆斯的两条旅行忠告'],['hilo-gloaming','伊莎贝拉·伯德淋了雨，为什么还心满意足？'],['nikko-cedars','再跟伯德到日光，看白绢上的樱花'],['clovelly-sea','听弗朗西斯·奈特写海边的黄昏']]},
+
  {slug:'coast',name:'沿海岸听浪',en:'By the sea',art:'clovelly-sea',motif:0,
   note:'海水退去，港口会变成什么？从一座离海两英里的小镇走到夜里的渔港，读一读海的距离、颜色与声音。',
   stops:[['rye-cinque-port','海岸线移走之后'],['nin-lagoon-history','走过潟湖上的两座桥'],['kotor-gates','从海门走进老城'],['clovelly-sea','在黄昏闭眼听海']]},
@@ -20,7 +27,7 @@ function currentTrip(item){
 const stopHref=(t,id)=>'#read/'+id+'//via-'+t.slug;
 function townSeal(i,kind=''){
  const own=folioTrips.find(t=>t.art===i.id)||folioTrips.find(t=>t.stops.some(([id])=>id===i.id));
- const k=i.id==='nikko-cedars'?4:own?.motif??(i.id.length%4);
+ const k=['lunenburg-dime','paraty-tide','lamu-lanes','hilo-gloaming'].includes(i.id)?0:i.id==='kaikoura-coast'?2:i.id==='nikko-cedars'?4:own?.motif??(i.id.length%4);
  const drawing=[
   'M29 57h43l-7 7H36zM49 55V28L32 53h14M53 32l13 21H53zM19 68q5-3 10 0t10 0t10 0t10 0t10 0t10 0M60 32q4-2 7 2 2-5 7-5',
   'M25 66h50M30 65V46h9v19M61 65V46h9v19M28 46l6-12 7 12zM59 46l6-12 7 12zM39 48h22M43 47V37h14v10M42 37l8-10 8 10zM46 65v-7a4 4 0 0 1 8 0v7M34 52v3m31-3v3m-15-14v2',
@@ -52,7 +59,7 @@ function drawTrips(slug){
  }
  const t=chosen, list=stops(t), start=(list.find(([i])=>!progress[i.id]?.done)||list[0])[0];
  el.innerHTML=`<a href="#trips" class="crumb">${icon('left')} 所有路线</a>
- <div class="route-hero"><img alt="" src="${covers[t.art].art}"><div><small lang="en">${t.en}</small><h1>${t.name}</h1><p>${t.note}</p>${stats(t)}</div></div>
+ <div class="route-hero"><img alt="" src="${covers[t.art].art}"><div><small lang="en">${t.en}</small><h1>${t.name}</h1><p>${t.note}</p>${stats(t)}${t.atlas?'<a href="#map" class="trip-map" data-tour="'+t.slug+'">'+icon('globe',17)+'在地图上漫游 '+icon('right',15)+'</a>':''}</div></div>
  <div class="stops">${list.map(([i,hint],n)=>`<a href="${stopHref(t,i.id)}"><span class="stop-number">0${n+1}</span><div class="stop-picture">${picture(i.cover,'','near')}</div><div><h2>${safe(city(i))} <em lang="en">${safe(i.english.split(' · ')[0])}</em></h2><p>${hint}</p>${meta(i)}</div>${progress[i.id]?.done?townSeal(i,'stop'):`<span class="stop-read">${progress[i.id]?'继续读':start===i?'从这站开始':'去阅读'} ${icon('right',16)}</span>`}</a>`).join('')}</div>`;
 }
 function bindTrip(item){

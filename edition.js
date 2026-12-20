@@ -55,7 +55,7 @@ window.placeBookmark=function(){
 };
 // Allow the cover to stand on its own. Keep today's story in the grid for search and filters.
 window.arrangeBooks=function(matches){
- if(matches.length<5||prefs.list)return;
+ if(matches.length<5||prefs.list||matches[0]?.id!==byId('daily-read').dataset.town)return;
  const pick=matches.splice(0,1)[0];
  matches.splice(3,0,pick);
 };

@@ -48,7 +48,8 @@ function loadEssays(){
 const searchDocs=new Map();
 function ensureSearch(){
  return oncePerBook('find',async()=>{
-  const [docs]=await Promise.all([loadData('books/search.json?v='+window.peaSearchVersion),loadEssays()]);
+  const docs=await loadData('books/search.json?v='+window.peaSearchVersion);
+  if(!Array.isArray(docs)||!docs.length)throw Error('Missing travel index');
   for(const doc of docs)searchDocs.set(doc.id,doc);
  });
 }

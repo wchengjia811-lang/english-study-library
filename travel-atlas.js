@@ -73,7 +73,7 @@ window.renderPeaAtlas=(()=>{
   if(!europe.length&&scope==='europe')scope='world';
   const region=()=>scope==='europe'?europe:items;
   if(changed||!camera)camera=original(world());
-  const routes=journeys.filter(j=>j.stops.every(([id])=>items.some(i=>i.id===id)));
+  const routes=[...journeys,...folioTrips.filter(t=>t.atlas).map(t=>({...t,id:t.slug}))].filter(j=>j.stops.every(([id])=>items.some(i=>i.id===id)));
   const trip=()=>routes.find(j=>j.id===routeId);
   const stops=()=>trip()?.stops.map(([id])=>items.find(i=>i.id===id))||[];
   let selected=region().find(i=>i.id===selectedId)||region()[0],groups=[],near=[],listOpen=false;

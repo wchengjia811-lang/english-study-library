@@ -147,14 +147,145 @@ function card(i,index){
  const state=progress[i.id], spot=state&&!state.done&&window.heldPlace?.(i), tag=spot?"读到第 "+(spot.index+1)+" 段":state?.done?'已读完':state?'读到第 '+(state.page+1)+' 节':'';
  return `<article class="cover-card"><a href="${pathOf(i)}" aria-label="${safe(i.title)}">
   <div class="card-image">${shelfPhoto(i.cover,city(i))}<span class="place-label"><span lang="en">${safe(i.english.split(" · ")[0])}</span><b>${safe(city(i))}</b></span>${tag?`<span class="tag">${tag}</span>`:''}</div>
-  <div class="card-text"><div class="card-line">${meta(i)}<time datetime="${dateOf(i)}">${dateOf(i).slice(5).replace('-',' / ')}</time></div><h3><span class="list-city">${safe(city(i))} · </span>${safe(headline(i))}</h3><p lang="en">${safe(i.english.split(' · ')[0])}</p>${window.peaClues?.[i.id]?.hook?`<div class="card-hook">${safe(peaClues[i.id].hook)}</div>`:""}</div></a>${mark(i)}</article>`;
+  <div class="card-text"><div class="card-line">${meta(i)}<time datetime="${dateOf(i)}">${dateOf(i).slice(5).replace('-',' / ')}</time></div><h3><span class="list-city">${safe(city(i))} · </span>${safe(headline(i))}</h3><p lang="en">${safe(i.english.split(' · ')[0])}</p>${window.peaClues?.[i.id]?.hook?`<div class="card-hook">${safe(peaClues[i.id].hook)}</div>`:""}</div></a>${mark(i)}${previewButton(i)}</article>`;
 }
+
+// A preview uses the normal, cached article request but never opens the reader
+// (so sampling three stories will not replace a real bookmark).
+function previewButton(i){
+ return `<button class="sample-story" type="button" data-sample="${i.id}" aria-haspopup="dialog" aria-label="试读${safe(i.title)}">${icon('book',16)}<span>试读一段</span></button>`;
+}
+function locateCover(item){
+ const pair=window.peaLocations?.[item.id];
+ if(!pair||!window.peaWorldLand)return;
+ const [lon,lat]=pair,locator=document.createElement('a');
+ const coord=(v,s)=>Math.abs(v).toFixed(2)+'° '+s[+(v<0)];
+ locator.className='locate-cover';locator.href='#map';locator.title='在旅行地图上看'+city(item);
+ locator.setAttribute('aria-label',locator.title);
+ locator.innerHTML=`<svg viewBox="0 0 1800 900" aria-hidden="true" fill="currentColor">
+ <path fill-rule="evenodd" opacity=".8"/><g transform="translate(${(180+lon)*5},${(90-lat)*5})">
+ <circle r="100" fill="#fc7b46" opacity=".35"/><circle r="52" fill="#ff804b" stroke="white" stroke-width="20"/></g></svg>
+ <span>在地图上看 ${icon('right',14)}<small>${coord(lat,'NS')}　${coord(lon,'EW')}</small></span>`;
+ locator.querySelector('path').setAttribute('d',window.peaWorldLand);
+ locator.onclick=e=>{
+  if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+  coverDestination=item.id;
+  resetAtlasFilters();
+ };
+ byId('daily-read').append(locator);
+}
+document.addEventListener('click',e=>{
+ const link=e.target.closest('[data-tour]');
+ if(!link||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;
+ coverDestination='tour:'+link.dataset.tour;
+ resetAtlasFilters();
+});
+function resetAtlasFilters(){
+  byId('country').value=byId('level').value='';
+  shelfMode='all';
+  for(const b of byId('filters').children)b.setAttribute('aria-pressed',String(b.dataset.value==='all'));
+}
+let coverDestination=null,returnCard=null;
+function restoreDestination(){
+ const id=coverDestination;coverDestination=null;
+ if(!id||!mapMode)return;
+ if(id.startsWith('tour:')){
+  const btn=[...byId('atlas').querySelectorAll('[data-journey]')].find(el=>el.dataset.journey===id.slice(5));
+  btn?.click();return;
+ }
+ const globe=byId('atlas').querySelector('[data-view="globe"]');
+ if(globe&&!globe.disabled&&globe.getAttribute('aria-pressed')!=='true')globe.click();
+ const picker=byId('place-picker');
+ if(picker){
+  picker.value=id;picker.dispatchEvent(new Event('change',{bubbles:true}));
+  picker.focus({preventScroll:true});
+ }
+}
+function captureCard(el){
+ const card=el?.closest('#articles .cover-card');
+ return card?{href:card.querySelector('a').hash,top:card.getBoundingClientRect().top}:null;
+}
+document.addEventListener('click',e=>{
+ if(!e.target.closest('a[href^="#read/"]')||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+ if(!byId('shelf').hidden&&!e.target.closest('#sample-panel'))returnCard=captureCard(e.target);
+});
+function restoreCard(){
+ const anchor=returnCard;returnCard=null;
+ if(!anchor)return;
+ const link=byId('articles').querySelector('a[href="'+anchor.href+'"]');
+ if(link){
+  link.focus({preventScroll:true});
+  window.scrollBy(0,link.getBoundingClientRect().top-anchor.top);
+ }
+}
+const sample=byId('sample-panel');
+let sampleVersion=0;
+async function previewStory(item,trigger){
+ const v=++sampleVersion;
+ const opening=!sample.open;
+ const body=byId('sample-body'),foot=byId('sample-actions');
+ const row=trigger.closest('.cover-card');
+ const source=trigger.closest('#daily-read')||row;
+ const candidates=row?[...row.parentElement.querySelectorAll('[data-sample]')]:[];
+ const index=candidates.indexOf(trigger);
+ const order=candidates.length?candidates:featured().map(i=>({dataset:{sample:i.id}}));
+ const at=index<0?order.findIndex(b=>b.dataset.sample===item.id):index;
+ const move=(by)=>{
+   const b=order[(at+by+order.length)%order.length];
+   previewStory(findItem(b.dataset.sample),b.nodeType?b:source.querySelector('[data-sample]'));
+ };
+ byId('sample-prev').onclick=()=>move(-1);
+ byId('sample-next').onclick=()=>move(1);
+ byId('sample-pos').textContent=(at+1)+' / '+order.length;
+ byId('sample-prev').disabled=byId('sample-next').disabled=order.length<2;
+ byId('sample-name').textContent=city(item)+' · '+headline(item);
+ if(opening)sample.showModal();
+ body.innerHTML='<p role="status">正在打开试读…</p>';
+ foot.innerHTML=mark(item,true)+`<a class="primary" href="${pathOf(item)}">${progress[item.id]?.done?'重读原文':progress[item.id]?'继续精读':'开始精读'} ${icon('right',17)}</a>`;
+ foot.querySelector('a').onclick=()=>{returnCard=captureCard(document.querySelector('#articles [data-sample="'+item.id+'"]'));if(!row)returnCard=null;sample.close()};
+ try{
+  await loadEdition(item);
+  if(!sample.open||v!==sampleVersion)return;
+  const textBlocks=item.blocks.filter(b=>b.text);
+  const pos=Math.max(0,textBlocks.findIndex(b=>paragraphKey(b)===item.quickKey));
+  const para=textBlocks[pos],translation=window.peaTranslations?.[item.id]?.[pos];
+  const key=paragraphKey(para);
+  const note=highlights[item.id]?.analysis?.[item.blocks.indexOf(para)];
+  body.innerHTML=`<div class="sample-byline">${safe(item.country)} · ${safe(levelOf(item))} · 全文 ${item.minutes} 分钟</div>
+   <p class="sample-text" lang="en">${safe(para.text)}</p>
+   ${translation?`<details><summary>${icon('translate',16)} 对照译文</summary><p>${safe(translation)}</p></details>`:''}
+   ${note?`<details><summary>${icon('book',16)} ${safe(note[0])}</summary><p>${safe(note[1])}</p></details>`:''}
+   <a href="${pathOf(item)}/${key}/quick" class="sample-anchor">定位原文第 ${pos+1} 段 ${icon('right',15)}</a>`;
+  body.querySelector('a').onclick=foot.querySelector('a').onclick;
+  body.scrollTop=0;
+ }catch{
+  if(!sample.open||v!==sampleVersion)return;
+  body.innerHTML=`<p>这段暂时没有加载成功。</p><button class="border">重试</button> <a href="articles/${item.id}.html">读中英对照版</a>`;
+  body.querySelector('button').onclick=()=>previewStory(item,trigger);
+ }
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-sample]');
+ if(b)previewStory(findItem(b.dataset.sample),b);
+});
+sample.onclose=()=>{
+ if(!byId('study').hidden&&studyTab==='saved'){
+  const el=document.activeElement;
+  const id=el?.dataset?.sample;
+  renderStudy();
+  if(id)(byId('study-list').querySelector('[data-sample="'+id+'"]')||byId('study-tabs').querySelector('[aria-pressed=true]'))?.focus({preventScroll:true});
+ }
+};
+sample.onkeydown=e=>{
+ if(e.altKey||e.metaKey||e.ctrlKey||e.shiftKey)return;
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();byId(e.key==='ArrowLeft'?'sample-prev':'sample-next').click()}
+};
+
 function renderDaily(){
  const choices=featured(),item=choices[slide]||choices[0],day=dateOf(item);
  const today=beijingDay();
  const dateline=new Date(day+"T12:00:00+08:00").toLocaleDateString("zh-CN",{timeZone:"Asia/Shanghai",month:"long",day:"numeric",weekday:"long"});
  const pick=covers[item.id],art=pick?.art,title=pick?.name||item.english.split(" · ")[0];
- const quick=item.blocks?.[highlights[item.id]?.quick];const teaser=item.quickKey||(quick?.text&&paragraphKey(quick));
  const intro=pick?.intro||item.intro;
  const name=item.id==="clovelly-sea"?"渔村静下来，海声更响了":headline(item);
  byId('daily-read').dataset.town=item.id;
@@ -168,7 +299,7 @@ function renderDaily(){
  <h2>${safe(name)}</h2>
  <p>${safe(intro)}</p>${meta(item,true)}
  <div class="feature-actions"><a class="primary button" href="${pathOf(item)}">${progress[item.id]?.done?"重读原文":progress[item.id]?"继续精读":"开始精读"} ${icon("right")}</a>
- ${teaser&&item.minutes>5?`<a class="quick-link" href="${pathOf(item)}/${teaser}/quick">${icon("book",18)} 先读一段</a>`:""}${mark(item)}</div></div>`;
+ ${previewButton(item)}${mark(item)}</div></div>`;
  if(choices.length>1){
   const daily=byId('daily-read');
   daily.insertAdjacentHTML('beforeend',`<div class="issue-switch"><button data-step="-1" aria-label="上一篇精选">${icon('left',17)}</button><span aria-live="polite">0${slide+1} <i></i> 0${choices.length}<span class="sr"> ${safe(item.title)}</span></span><button data-step="1" aria-label="下一篇精选">${icon('right',17)}</button></div>`);
@@ -178,6 +309,7 @@ function renderDaily(){
   });
  }
  window.prepareIssue?.(item,choices,slide);
+ locateCover(item);
  window.placeBookmark?.();
 }
 function renderShelf(){
@@ -313,53 +445,121 @@ document.addEventListener("click",e=>{
   btn.title=map[key]?'取消收藏':type==='words'?'收藏表达':'收藏到我的书房';
   if(btn.querySelector('span'))btn.querySelector('span').textContent=map[key]?'已收藏':'收藏';
  });
- if(!byId('study').hidden)renderStudy();
+ if(!byId('study').hidden&&!sample.open)renderStudy();
 });
 const searchBox=byId('finder');
 const query=byId('query');
-let searchToken=0;
-async function runSearch(){
- const token=++searchToken;
- const q=norm(query.value.trim());const results=byId("results");
- if(!q){results.innerHTML=`<p>试试这些关键词</p><div class="filters">${['海湾','法国','castle','education','折线图'].map(t=>`<button data-example="${t}">${t}</button>`).join('')}</div>`;return}
- if(!searchDocs.size){
-   results.innerHTML='<p role="status">正在打开中英文索引…</p>';
-   try{await ensureSearch()}catch{if(token===searchToken){results.innerHTML='<p>暂时无法读取索引。<button class="border">重试</button></p>';results.querySelector("button").onclick=runSearch}return}
-   if(token!==searchToken)return;
+
+// Highlight through inline vocabulary buttons without replacing their DOM.
+let searchLanding;
+function showSearchLanding(target){
+ const hit=searchLanding;
+ searchLanding=null;
+ if(!hit||location.hash!==hit.hash||!window.CSS?.highlights||!window.Highlight)return;
+ const line=target?.matches('summary')?target.parentElement.querySelector('p'):target;
+ const node=line||byId('reader').querySelector('.article-head h1');
+ if(!node)return;
+ const walk=document.createTreeWalker(node,NodeFilter.SHOW_TEXT);
+ let txt='',positions=[];
+ while(walk.nextNode()){
+  const n=walk.currentNode;
+  for(let i=0;i<n.length;i++){
+   const part=norm(n.data[i]);
+   txt+=part;
+   for(let j=0;j<part.length;j++)positions.push([n,i]);
+  }
  }
+ const start=txt.indexOf(hit.q);
+ if(start<0)return;
+ const [a,first]=positions[start],[b,last]=positions[start+hit.q.length-1];
+ const range=document.createRange();
+ range.setStart(a,first);range.setEnd(b,last+1);
+ const flash=new Highlight(range);
+ CSS.highlights.set('pea-find',flash);
+ setTimeout(()=>{if(CSS.highlights.get('pea-find')===flash)CSS.highlights.delete('pea-find')},7000);
+}
+
+let searchToken=0,scopeFilter='all';
+const results=byId('results');
+function searchMatches(q){
  const hits=[];
- for(const original of items){
-  const item=original.blocks||original.task?original:{...original,...searchDocs.get(original.id)};
-  const title=[item.title,item.english,item.type,item.country,item.task].join(" ");
-  const titleMatch=norm(title).includes(q);
-  let text=titleMatch?item.english||item.prompt:"", href=pathOf(item);
-  if(!text&&item.task){
+ const pool=writing.length?items:[...collection,...(window.peaEssayTitles||[]).map(t=>({...t,task:'Simon 写作'}))];
+ for(const original of pool){
+  const item=original.task?original:{...original,...searchDocs.get(original.id)};
+  const titleMatch=norm([item.title,item.english,item.type,item.country,item.task].join(' ')).includes(q);
+  let text=titleMatch?item.english||item.prompt||item.title:'',href=pathOf(item);
+  if(!text&&item.task&&item.paragraphs){
    text=[item.prompt,...item.paragraphs].find(t=>norm(t).includes(q));
-   const which=item.paragraphs.indexOf(text);if(which>=0)href+='/p'+which;
+   const idx=item.paragraphs.indexOf(text);if(idx>=0)href+='/p'+idx;
   }
   if(!text&&!item.task){
    const zh=item.translations||window.peaTranslations[item.id]||[];let i=0;
-   for(const b of item.blocks)if(b.text){
+   for(const b of item.blocks||[])if(b.text){
     const match=[b.text,zh[i++]].find(t=>norm(t).includes(q));
     if(match){text=match;href+='/'+paragraphKey(b)+(match===b.text?'':'/zh');break}
    }
   }
-  if(!text)text=[item.intro,...item.terms.map(t=>t.slice(0,2).join(' · '))].find(t=>norm(t).includes(q));
+  if(!text)text=[item.intro,...(item.terms||[]).map(t=>t.slice(0,2).join(' · '))].find(t=>norm(t).includes(q));
   if(!text)continue;
-  const pos=norm(text).indexOf(q);
-  const start=Math.max(0,pos-36),end=Math.max(pos,0)+q.length+76;
+  const pos=norm(text).indexOf(q),start=Math.max(0,pos-36),end=Math.max(pos,0)+q.length+76;
   const excerpt=pos<0?safe(text.slice(0,95)):`${start?'…':''}${safe(text.slice(start,pos))}<mark>${safe(text.slice(pos,pos+q.length))}</mark>${safe(text.slice(pos+q.length,end))}${end<text.length?'…':''}`;
-  hits.push({titleMatch,body:`<a class="hit" href="${href}"><strong>${safe(item.title)}</strong><small>${safe(item.task||item.country)}</small><p>${excerpt}</p></a>`});
+  hits.push({titleMatch,kind:item.task?'essay':'travel',body:`<a class="hit" data-doc="${item.id}" href="${href}"><strong>${safe(item.title)}</strong><small>${safe(item.task||item.country)}</small><p>${excerpt}</p></a>`});
  }
- results.innerHTML=`<p role="status">${hits.length?`找到 ${hits.length} 篇`:'没有匹配的文章，换个词试试。'}</p>`+hits.sort((a,b)=>b.titleMatch-a.titleMatch).map(h=>h.body).join('');
- results.scrollTop=0;
+ return hits.sort((a,b)=>b.titleMatch-a.titleMatch);
 }
-byId('search-open').onclick=()=>{runSearch();searchBox.showModal();query.focus();query.select()};
+function showHits(q,pending=false){
+ const focused=results.contains(document.activeElement)?document.activeElement:null;
+ const hits=searchMatches(q);
+ const missing=[!searchDocs.size&&'游记正文',!writing.length&&'写作正文'].filter(Boolean);
+ const scope=byId('find-scopes');scope.hidden=false;
+ const filtered=hits.filter(h=>scopeFilter==='all'||scopeFilter===h.kind);
+ for(const b of scope.querySelectorAll('button')){
+  b.setAttribute('aria-pressed',String(scopeFilter===b.dataset.scope));
+  b.querySelector('span').textContent=hits.filter(h=>b.dataset.scope==='all'||h.kind===b.dataset.scope).length;
+ }
+ const status=pending?'正在补充全文匹配…':missing.length?missing.join('和')+'暂时没有加载，已显示可用结果。':filtered.length?'找到 '+filtered.length+' 篇':hits.length?'这个分类暂无结果，试试切换到「全部」。':'没有匹配的文章，换个词试试。';
+ results.innerHTML=`<p role="status">${status} ${!pending&&missing.length?'<button data-retry>重试</button>':''}</p>`+filtered.map(h=>h.body).join('');
+ if(focused){
+  const next=[...results.querySelectorAll('[data-doc]')].find(n=>n.dataset.doc===focused.dataset.doc);
+  (next||query).focus();
+ }else results.scrollTop=0;
+}
+async function runSearch(){
+ const token=++searchToken,q=norm(query.value.trim());
+ if(!q){
+  scopeFilter='all';
+  byId('find-scopes').hidden=true;
+  results.innerHTML=`<p>试试这些关键词</p><div class="filters">${['海湾','法国','castle','education','折线图'].map(t=>`<button data-example="${t}">${t}</button>`).join('')}</div><div class="search-tip"><kbd>↑</kbd> <kbd>↓</kbd> 选择　<kbd>Enter</kbd> 打开　<kbd>Esc</kbd> 关闭</div>`;
+  return;
+ }
+ if(searchDocs.size&&writing.length){showHits(q);return}
+ showHits(q,true);
+ let remaining=2;
+ const refresh=()=>{if(token===searchToken)showHits(q,--remaining>0)};
+ for(const job of [ensureSearch(),loadEssays()])job.then(refresh,refresh);
+}
+byId('search-open').onclick=()=>{scopeFilter='all';runSearch();searchBox.showModal();query.focus();query.select()};
 query.oninput=runSearch;
-query.onkeydown=e=>{if(e.isComposing)return;if(e.key==="Enter")byId('results').querySelector('a')?.click();if(e.key==='ArrowDown')byId('results').querySelector('a')?.focus()};
-byId('results').onclick=e=>{
+byId('find-scopes').onclick=e=>{
+ const b=e.target.closest('[data-scope]');if(!b)return;
+ scopeFilter=b.dataset.scope;runSearch();query.focus();
+};
+searchBox.addEventListener('keydown',e=>{
+ if(e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+ const links=[...results.querySelectorAll('a.hit')],i=links.indexOf(e.target);
+ if(e.target===query&&e.key==='Enter'){e.preventDefault();links[0]?.click();return}
+ if(!links.length||i<0&&e.target!==query)return;
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+  e.preventDefault();
+  const next=e.key==='ArrowDown'?Math.min(i+1,links.length-1):i-1;
+  (links[next]||query).focus({preventScroll:true});
+  if(next<0)results.scrollTop=0;else links[next].scrollIntoView({block:'nearest'});
+ }
+});
+results.onclick=e=>{
+ if(e.target.closest('[data-retry]')){runSearch();query.focus();return}
  const btn=e.target.closest("[data-example]");if(btn){query.value=btn.dataset.example;runSearch();query.focus()}
- const hit=e.target.closest("a");if(hit){searchBox.close();if(hit.hash===location.hash)route()}
+ const hit=e.target.closest("a");if(hit&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey){searchLanding={hash:hit.hash,q:norm(query.value.trim())};searchBox.close();if(hit.hash===location.hash)route()}
 };
 
 function markTerms(text, terms) {
@@ -473,10 +673,17 @@ function renderEdition(item,targetKey,quick) {
  const pages=[...book.querySelectorAll("[data-section]")],picker=byId('read-section'),full=byId("show-full"),last=pages.length-1;
  window.bindBridge?.(item.id);
  const existing=progress[item.id];
+ // Keep existing section IDs for shared links and account sync.
+ const orphan=last>0&&sections[last].filter(b=>b.text).length===1;
+ full.checked=last>0&&(prefs.continuous??orphan);
+ full.dataset.automatic=String(full.checked);
  const lastPlace=saved.places?.[item.id];
  const resume=!targetKey&&!existing?.done&&existing&&lastPlace?.page===existing.page&&lastPlace.page>=0;
- const target=blocks.find(b=>b.key&&b.key===(targetKey||(resume?lastPlace.key:'')));
+ let target=blocks.find(b=>b.key&&b.key===(targetKey||(resume?lastPlace.key:'')));
  let page=targetKey==='question'?last:target?Math.floor(target.index/sectionSize):targetKey==='start'||existing?.done?0:Math.min(last,Math.max(0,existing?.page||0));
+ // A remote bookmark contains a section only. In continuous mode, scroll
+ // to its first paragraph before measuring progress, even on a cold login.
+ if(!target&&!targetKey&&full.checked&&page>0)target=sections[page].find(b=>b.text);
  let active=null;
  function showContext(block){
   if(!block||active===block.key||byId('reading-notes').open)return;
@@ -501,18 +708,37 @@ function renderEdition(item,targetKey,quick) {
  book.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>readAloud(b,group(b.dataset.say).text));
  book.querySelectorAll('.piece').forEach(p=>p.addEventListener('click',()=>showContext(group(p.dataset.id))));
  let lastRecorded=null;
- function rememberBlock(k){
-   if(awaitingProgress||progress[item.id]?.page!==page||k!==active)return;
-   if(!k||k===lastRecorded||progress[item.id]?.done)return;
-   const b=group(k);if(!b||Math.floor(b.index/sectionSize)!==page)return;
+ const readerOwner=shelfKey();
+ // Showing a search hit or reviewing a question is not a reading session.
+ // An explicit paragraph action or moving beyond the linked passage is.
+ let following=!targetKey||targetKey==='start'||!!(target&&target.key===lastPlace?.key&&lastPlace.page===existing?.page);
+ function canTrack(k,action=false){
+   if(awaitingProgress||readerOwner!==shelfKey()||progress[item.id]?.done)return false;
+   if(!following&&(action||target&&k!==target.key))following=true;
+   return following;
+ }
+ function rememberBlock(k,action=false){
+   if(!k||k!==active||!canTrack(k,action))return;
+   const b=group(k);if(!b)return;
+   const section=Math.floor(b.index/sectionSize);
+   if(section!==page){
+     if(!full.checked)return;
+     page=section;picker.value=String(page);
+   }
+   if(k===lastRecorded&&progress[item.id]?.page===page)return;
+   if(progress[item.id]?.page!==page)save(false);
    lastRecorded=k;
-   (saved.places??={})[item.id]={page,key:k};flush();
+   (saved.places??={})[item.id]={page,key:k};
+   (saved.read??={})[item.id]=Date.now();flush();
  }
  function save(done=false){
+   if(awaitingProgress||readerOwner!==shelfKey())return;
    if(done&&saved.places)delete saved.places[item.id];
+   if(done)lastRecorded=null;
    progress[item.id]={page,done}; if(syncProgress)syncProgress(item.id,{page,done});else saveLocal(storageKey,guestProgress);
    (saved.read??={})[item.id]=Date.now();flush();
  }
+
  function update(move=false){
   byId('selection-lookup').hidden=true;
   pages.forEach((p,i)=>p.hidden=!full.checked&&i!==page);
@@ -536,6 +762,7 @@ function renderEdition(item,targetKey,quick) {
  }
  picker.onchange=()=>change(+picker.value);
  full.onchange=()=>{
+   prefs.continuous=full.checked;remember();full.dataset.automatic="false";
    if(!full.checked&&typeof voice!=='undefined'&&voice?.all)window.stopVoice?.();
    const cur=group(active);if(cur)page=Math.floor(cur.index/sectionSize);update();if(cur)byId("paragraph-"+cur.key).scrollIntoView({block:'start'});save(!!progress[item.id]?.done)};
  byId('read-prev').onclick=()=>change(page-1);
@@ -557,15 +784,15 @@ function renderEdition(item,targetKey,quick) {
   if(current&&!byId('reading-notes').open&&!book.querySelector('.paragraph-sidebar:focus-within')){
     const visibleBlock=group(current.dataset.id);
     showContext(visibleBlock);
-    if(progress[item.id]&&!progress[item.id].done){
+    if(!progress[item.id]?.done){
      clearTimeout(placeTimer);
      const key=current.dataset.id;
-     placeTimer=setTimeout(()=>{if(!targetKey||!location.hash.split('/')[2])rememberBlock(key)},650);
+     placeTimer=setTimeout(()=>rememberBlock(key),650);
     }
     if(full.checked&&visibleBlock&&Math.floor(visibleBlock.index/sectionSize)!==page){
      page=Math.floor(visibleBlock.index/sectionSize);
      picker.value=String(page);
-     clearTimeout(saveTimer);saveTimer=setTimeout(()=>save(!!progress[item.id]?.done),600);
+     clearTimeout(saveTimer);saveTimer=setTimeout(()=>{if(canTrack(current.dataset.id))save(false)},600);
     }
   }
   const bounds=byId('passage').getBoundingClientRect();
@@ -576,7 +803,7 @@ function renderEdition(item,targetKey,quick) {
  const onscroll=()=>{if(!raf)raf=requestAnimationFrame(track)};
  window.addEventListener('scroll',onscroll,{passive:true});onscroll();
  cleanReader=()=>{window.closeRibbon?.();window.releaseQuestion?.();window.removeEventListener('scroll',onscroll);cancelAnimationFrame(raf);clearTimeout(saveTimer);clearTimeout(placeTimer)};
- window.bindRibbon?.(item,{rememberBlock,show:key=>showContext(group(key))});
+ window.bindRibbon?.(item,{initial:target?.key,rememberBlock:k=>rememberBlock(k,true),show:key=>showContext(group(key))});
  const question=window.askReader?.(item,{last,change,show:key=>showContext(group(key))});
  if(question&&targetKey==='question')return question;
  if(resume&&target&&first()?.key===target.key&&page===0)return null;
@@ -678,7 +905,7 @@ window.peaReadingProgress={
    awaitingProgress=loading;
    const sameReader=user===(id||'member')&&!byId('reader').hidden;
    user=id||"member";progress=entries;syncProgress=save;saved=get(shelfKey());
-   if(sameReader&&(byId('cadence')?.open||byId('paragraph-map')?.open||byId('mailroom')?.open||(typeof voice!=="undefined"&&voice)||byId('reading-notes').open||byId('reader').querySelector('details[open]')||byId('show-full')?.checked))return;
+   if(sameReader&&(byId('cadence')?.open||byId('paragraph-map')?.open||byId('mailroom')?.open||(typeof voice!=="undefined"&&voice)||byId('reading-notes').open||byId('reader').querySelector('details[open]')||byId('show-full')?.matches(':checked[data-automatic=false]')))return;
    connecting=true;route();connecting=false;
  },
  disconnect(){
@@ -691,6 +918,7 @@ let routeVersion=0;
 function route(){
  const hash=location.hash;
  if(hash==="#main")return;
+ if(sample.open)sample.close();
  window.closeCadence?.();window.closeMail?.();
  if(byId("flash").open)byId("flash").close();
  if(hash==="#read/mechelen"){location.replace("#read/malines-full");return}
@@ -723,7 +951,7 @@ function route(){
   if(!byId('writing').hidden)shelfOffsets.writing=scrollY;
   if(!byId('study').hidden)shelfOffsets.study=scrollY;
  }
- if(!item&&!isHome)returnY=0;
+ if(!item&&!isHome){returnY=0;returnCard=null}
  window.stopVoice?.();cleanReader();cleanReader=()=>{};
  const r=byId('reader'),notes=byId("reading-notes");
  if(r.contains(notes)){notes.close();document.body.append(notes)}
@@ -764,7 +992,7 @@ function route(){
    if(section==='trips')drawTrips(id);
    else if(section==="writing")renderWriting();
    else if(section==="study")renderStudy();
-   else {renderDaily();renderShelf()}
+   else {renderDaily();renderShelf();restoreDestination()}
  }
  document.title=`${item?.title||({writing:"Simon 写作",trips:"主题路线",study:"我的书房",travel:mapMode?"旅行地图":"旅行精读"})[section]} · 豌豆尖英语`;
  if(target){target.focus({preventScroll:true});target.scrollIntoView({block:"start"})}
@@ -772,14 +1000,19 @@ function route(){
  else if(!connecting){
   const returning=!item&&/^#(read|essay)\//.test(previous);
   window.scrollTo(0,returning?(isHome?returnY:shelfOffsets[section]||0):0);
+  if(returning&&isHome)restoreCard();
  }
+ if(window.CSS?.highlights)CSS.highlights.delete('pea-find');
+ if(item)showSearchLanding(target);else searchLanding=null;
  previous=hash;
 }
 if("scrollRestoration" in history)history.scrollRestoration="manual";
 document.addEventListener("keydown",e=>{
  if(e.key==="Escape"&&typeof voice!=="undefined"&&voice)window.stopVoice?.();
- if(document.querySelector('dialog[open]')||e.target.closest('input,select,textarea,button,[contenteditable]'))return;
- if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"||e.key==="/"){e.preventDefault();byId("search-open").click()}
+ if(document.querySelector('dialog[open]')||e.isComposing)return;
+ if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==="k"){e.preventDefault();byId("search-open").click();return}
+ if(e.target.closest('input,select,textarea,button,[contenteditable]'))return;
+ if(e.key==="/"){e.preventDefault();byId("search-open").click()}
  if(e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return;
  if(e.key==="ArrowRight"||e.key==="ArrowLeft"){
   const b=byId(e.key==="ArrowRight"?"read-next":"read-prev");if(b&&!b.hidden)b.click();
