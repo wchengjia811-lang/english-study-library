@@ -44,4 +44,5 @@ window.peaLocations = {
   'paraty-tide': [-44.714722, -23.219444], // Paraty · https://en.wikivoyage.org/wiki/Paraty
   'lamu-lanes': [40.9122, -2.2911], // Lamu · https://en.wikivoyage.org/wiki/Lamu
   'lunenburg-dime': [-64.318, 44.376], // Lunenburg · https://en.wikivoyage.org/wiki/Lunenburg
+  'luang-prabang': [102.1333, 19.8833], // Luang Prabang · https://en.wikivoyage.org/wiki/Luang_Prabang
 };

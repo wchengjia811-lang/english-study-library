@@ -1,5 +1,6 @@
 // Scaled versions of the photos credited in their respective stories.
 window.peaShelfImages={
+  "assets/travel/luang-prabang.webp": "assets/shelf/luang-prabang.webp",
   "assets/travel/lunenburg.webp": "assets/shelf/lunenburg-dime.webp",
   "assets/travel/lamu.webp": "assets/shelf/lamu-lanes.webp",
   "assets/travel/paraty.webp": "assets/shelf/paraty-tide.webp",
