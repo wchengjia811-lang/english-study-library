@@ -45,4 +45,5 @@ window.peaLocations = {
   'lamu-lanes': [40.9122, -2.2911], // Lamu · https://en.wikivoyage.org/wiki/Lamu
   'lunenburg-dime': [-64.318, 44.376], // Lunenburg · https://en.wikivoyage.org/wiki/Lunenburg
   'luang-prabang': [102.1333, 19.8833], // Luang Prabang · https://en.wikivoyage.org/wiki/Luang_Prabang
+  'vigan': [120.388, 17.575], // Vigan · https://en.wikivoyage.org/wiki/Vigan
 };
