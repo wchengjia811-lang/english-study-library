@@ -54,6 +54,7 @@ window.renderPeaAtlas=(()=>{
    const high=hot?26:20;
    const r=g.members.length>1?23:hot?16:15;
    const tries=[[r,-high/2],[-r-width,-high/2],[-width/2,-r-high],[-width/2,r],[r,-high-4],[-r-width,-high-4]];
+   if(hot)tries.push([-r-width,5],[r,5]);
    for(const [x,y] of tries){
     const l=g.x+x,t=g.y+y,right=l+width,bottom=t+high;
     if(l<4||t<4||right>w-4||bottom>h-4)continue;

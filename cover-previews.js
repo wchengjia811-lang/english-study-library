@@ -1,5 +1,6 @@
 // Low-resolution placeholders from the article photos and cover art, credited in each story.
 window.peaPreviews={
+  "assets/travel/cooktown.webp": "UklGRngAAABXRUJQVlA4IGwAAAAQBACdASoYAA4APuFgqk2opaQiMAgBEBwJYwC+aKnDAotxLU27phPNxAD+6vFXDqYKsVkQpyJSIxYo5ORFVYP4YVAXreuhsfLQx5OPMp/ZHDF/qWTg76rMW+CQ7/OQuyPxMfC3xtfcUZkkQAA=",
   "assets/travel/vigan.webp": "UklGRqQAAABXRUJQVlA4IJgAAAAwBACdASoYABAAPuFcp00opSOiMAgBEBwJbACdMoABKtBZyIJ+ZSb/MAAA/n6UvkUebZVOrbrI5Eagm+xSMjR0uYfvIxm0Vw7fd+CulsTkkIFJJpRfu95vj12+0Qjc/APyuJQXnEK6haeD2D7F/fCJDq+aW7ZQyYCvb0vceOxY3FPgwlfGCZ7H3Vd30SabVsnnl3RmhpaQAA==",
   "assets/travel/luang-prabang.webp": "UklGRpQAAABXRUJQVlA4IIgAAAAwBACdASoYABAAPuFcp00opSOiMAgBEBwJQBOgVf4WDjcH4I7mAFC0dpgA9dxJmF8l/KhiIErukcfhu5MVW9cNWgFul28gZL5KKxBgCfPRqsZUV2CCSQWhonNfffaMMGJAwoHdHcKLv/A3F82Osr9KHUsQWk7DsIvtX5sHSAJvikNYlVxvwAAA",
   "assets/travel/lunenburg.webp": "UklGRrgAAABXRUJQVlA4IKwAAABQBQCdASoYABIAPu1ur1IppiQiqAgBMB2JYwDG9BFB1XALiJ6pFJJyHu9zUvVQmAWAqKAA/rGDnt5kYDPGltd205vCWzJ1PSaRUtYTcMn2wRMrlDbMPOnkujMuYxnrPPAMFbi8fp5W1pmD4UFrbxaCHRuwX/PfWOO4BPE5oau5a81aFCUK1v2ugQiFB/qASLNns6jl1IBndUJVawPCchopN9pAgpPp+u5qAAAA",
