@@ -1,5 +1,8 @@
 // Scaled versions of the photos credited in their respective stories.
 window.peaShelfImages={
+  "assets/travel/zermatt.webp": "assets/shelf/zermatt.webp",
+  "assets/travel/leavenworth.webp": "assets/shelf/leavenworth.webp",
+  "assets/travel/luderitz.webp": "assets/shelf/luderitz.webp",
   "assets/travel/cooktown.webp": "assets/shelf/cooktown.webp",
   "assets/travel/vigan.webp": "assets/shelf/vigan.webp",
   "assets/travel/luang-prabang.webp": "assets/shelf/luang-prabang.webp",

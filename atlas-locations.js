@@ -47,4 +47,7 @@ window.peaLocations = {
   'luang-prabang': [102.1333, 19.8833], // Luang Prabang · https://en.wikivoyage.org/wiki/Luang_Prabang
   'vigan': [120.388, 17.575], // Vigan · https://en.wikivoyage.org/wiki/Vigan
   'cooktown': [145.25, -15.46], // Cooktown · https://en.wikivoyage.org/wiki/Cooktown
+  'luderitz': [15.157777777778, -26.647777777778], // Lüderitz · https://en.wikivoyage.org/wiki/L%C3%BCderitz
+  'leavenworth': [-120.665278, 47.596389], // Leavenworth · https://en.wikivoyage.org/wiki/Leavenworth_(Washington)
+  'zermatt': [7.75, 46.016667], // Zermatt · https://en.wikivoyage.org/wiki/Zermatt
 };
