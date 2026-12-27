@@ -50,4 +50,5 @@ window.peaLocations = {
   'luderitz': [15.157777777778, -26.647777777778], // Lüderitz · https://en.wikivoyage.org/wiki/L%C3%BCderitz
   'leavenworth': [-120.665278, 47.596389], // Leavenworth · https://en.wikivoyage.org/wiki/Leavenworth_(Washington)
   'zermatt': [7.75, 46.016667], // Zermatt · https://en.wikivoyage.org/wiki/Zermatt
+  'hoian': [108.3333, 15.8833], // Hoi An · https://en.wikivoyage.org/wiki/Hoi_An
 };

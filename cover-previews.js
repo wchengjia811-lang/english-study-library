@@ -1,5 +1,6 @@
 // Low-resolution placeholders from the article photos and cover art, credited in each story.
 window.peaPreviews={
+  "assets/travel/hoian.webp": "UklGRsYAAABXRUJQVlA4ILoAAABwBACdASoYAA8APuFcp00opSOiMAgBEBwJbACdDBUAMfOFww6H6FGq3H5G0AD+6p8s8f3UC7V8ZD25YUPaZX/6t7/SzPgNhM/tyBuRmePl3i9jCPwInPfv53YqTVF1Zw2ZNGwOed66yfwt+mitfPRHaZiKU0LsGWD55redW5H6z4/DzNy+RmthnDKTfV/xos2r7hy5cpJZkXwIJoP8OfxtUFmgqxqW7uQKQHxCK+JKuB22YnU6ACIJIAA=",
   "assets/travel/zermatt.webp": "UklGRpwAAABXRUJQVlA4IJAAAABwBACdASoYABAAPuFcqE0opSQiMAgBEBwJaACdMoAC+22IMGythNIpSXe+gAD+6zBVlvsonmVYODinnQce6ekEpMFaiIUNLjJNTog3o5EeiN06AIr0rI9pE8dKrnv3xBLj9RdIivI4+r+59ItUJMe33czV6mXB8LBipZGr3LXUmat7qP1Cy0cYdbGABxZ9gAA=",
   "assets/travel/leavenworth.webp": "UklGRpwAAABXRUJQVlA4IJAAAAAQBQCdASoYABIAPuFkqk+opaOiKAqpEBwJYgCdMswBqfcMaVqS7OeGUlfA8S3bsGoAAP7u1xp1se6ergIYHgsYp3+OYvuXsZMru7RHaGeaO1LSVCU/LLH4bZVkUysGDHWknUoXjBJqjiMGz+Vpo7NvFwmRmGSyCkEZM2fux8+gJFEgMIdL3FPvoHHgZKAAAAA=",
   "assets/travel/luderitz.webp": "UklGRp4AAABXRUJQVlA4IJIAAADQBACdASoYABIAPuFkqk+opSOiKAqpEBwJQBOkKYAwkFZ78OIz5E1yoRJ/J1ubAAD+8Agb/twiaWOX+FAjbbR20oYmW0eALvE8jLgH8EA4e4eNbxhXcvfk4V4ENe1L6ht28s8Y7C5cmecMnss0TQDN7mGtSNsZPQ3B0XIT2ujSBbjsVVqDt44/GaNUa99CjAAAAA==",
