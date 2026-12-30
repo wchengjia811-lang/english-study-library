@@ -52,4 +52,5 @@ window.peaLocations = {
   'zermatt': [7.75, 46.016667], // Zermatt · https://en.wikivoyage.org/wiki/Zermatt
   'hoian': [108.3333, 15.8833], // Hoi An · https://en.wikivoyage.org/wiki/Hoi_An
   'colonia': [-57.844167, -34.471389], // Colonia del Sacramento · https://en.wikivoyage.org/wiki/Colonia_del_Sacramento
+  'porvoo': [25.6667, 60.4], // Porvoo · https://en.wikivoyage.org/wiki/Porvoo
 };
