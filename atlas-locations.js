@@ -53,4 +53,5 @@ window.peaLocations = {
   'hoian': [108.3333, 15.8833], // Hoi An · https://en.wikivoyage.org/wiki/Hoi_An
   'colonia': [-57.844167, -34.471389], // Colonia del Sacramento · https://en.wikivoyage.org/wiki/Colonia_del_Sacramento
   'porvoo': [25.6667, 60.4], // Porvoo · https://en.wikivoyage.org/wiki/Porvoo
+  'roeros': [11.4, 62.5833], // Røros · https://en.wikivoyage.org/wiki/R%C3%B8ros
 };
